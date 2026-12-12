@@ -1,169 +1,167 @@
--- Run from the addon directory with Lua 5.1.
-local interface = tonumber(arg[1]) or 16001
-function GetBuildInfo() return nil,nil,nil,interface end
-local previews = 0
+-- From the repo root: lua5.1 tests/run.lua 16001 (or 50502).
+local interface=tonumber(arg[1]) or 16001
+local now,secret,output,audio=100,{},nil,nil
+local frames,filters={},{}
 local function noop() end
+local methods={}
 local function widget()
-    return setmetatable({Text={}, scripts={}, events={}}, {__index=function(_,k)
-        if k == "CreateTexture" or k == "CreateFontString" then return widget end
-        if k == "SetScript" then return function(self,key,v) self.scripts[key]=v end end
-        if k == "RegisterEvent" then return function(self,e) self.events[e]=true end end
-        if k == "UnregisterEvent" then return function(self,e) self.events[e]=nil end end
-        if k == "SetText" then return function(self,text)
-            self.value=text
-            if type(text)=="string" and (text:find("|Hplayer:",1,true) or text=="custom 血色") then previews=previews+1 end
-        end end
-        if k == "GetName" then return function() return "CCNSettingsWindow" end end
-        if k=="GetText" then return function(self) return self.value or "" end end
-        if k:match("^Get") then return function() return 20 end end
-        return noop
-    end})
+    return setmetatable({scripts={},events={},shown=true},{__index=methods})
 end
-local frames = {}
-local slider, listReady
-function CreateFrame(kind, name, parent, template)
-    assert(template ~= "HorizontalSliderTemplate", "missing HorizontalSliderTemplate")
-    local f = widget()
-    if kind == "Slider" then
-        slider = f
-        function f:SetOrientation(v) self.direction=v end
-        function f:SetThumbTexture(v) self.thumb=v end
-        function f:SetMinMaxValues(lo,hi) self.lo,self.hi=lo,hi end
-        function f:SetValueStep(v) self.step=v end
-        function f:SetValue(v)
-            if self.current==v then return end
-            self.current=v
-            if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self,v) end
-        end
-        if interface==16001 then f.SetObeyStepOnDrag=false end
-    end
-    frames[#frames+1] = f
-    f.Text = widget()
-    f.TitleText = widget()
+for name in string.gmatch([[
+SetPoint SetAllPoints SetColorTexture SetFontObject SetTextInsets SetAutoFocus SetMaxLetters
+SetNumeric SetCursorPosition SetWidth SetHeight SetWordWrap SetJustifyH SetSpacing SetEnabled
+SetResizable SetResizeBounds SetFrameLevel SetFrameStrata SetClampedToScreen EnableMouse SetMovable
+RegisterForDrag RegisterForClicks SetHighlightTexture SetTexture SetTexCoord SetDesaturated
+ClearAllPoints SetParent Raise EnableMouseWheel SetNormalTexture SetFocus ClearFocus SetOwner
+]],"%S+") do methods[name]=noop end
+function methods:SetSize(w,h) self.w=w;self.h=h end
+function methods:GetWidth() return self.w or 140 end
+function methods:GetHeight() return self.h or 42 end
+function methods:GetCenter() return 80,50 end
+function methods:SetScript(k,fn) self.scripts[k]=fn end
+function methods:RegisterEvent(k) self.events[k]=true end
+function methods:UnregisterEvent(k) self.events[k]=nil end
+function methods:GetName() return self.name end
+function methods:GetText() return self.text or "" end
+function methods:SetText(t)
+    self.text=t
+    if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self) end
+end
+function methods:HasFocus() return false end
+function methods:IsVisible() return self.shown end
+methods.IsShown=methods.IsVisible
+function methods:Show()
+    if self.shown then return end
+    self.shown=true
+    if self.scripts.OnShow then self.scripts.OnShow(self) end
+end
+function methods:Hide()
+    self.shown=false
+    if self.scripts.OnHide then self.scripts.OnHide(self) end
+end
+function methods:SetShown(v) if v then self:Show() else self:Hide() end end
+methods.CreateTexture=widget
+methods.CreateFontString=widget
+function CreateFrame(kind,name,parent,template)
+    assert(not template or template=="UIPanelButtonTemplate" or template=="UIPanelCloseButton",template)
+    local f=widget()
+    f.name,f.kind=name,kind
+    if name then _G[name]=f end
+    frames[#frames+1]=f
     return f
 end
 function strtrim(s) return s:match("^%s*(.-)%s*$") end
 function wipe(t) for k in pairs(t) do t[k]=nil end end
-function UnitName() return "Me" end
+function GetBuildInfo() return nil,nil,nil,interface end
 function GetLocale() return "zhCN" end
+function UnitName() return "星辰 风语" end
+function UnitGUID() return "self" end
 function GetGameTime() return 9,5 end
-local now = 100
 function GetTime() return now end
-function GetChatWindowInfo() return "Main", nil,nil,nil,nil,nil,true end
-local secretValue = {}
-function issecretvalue(v) return v == secretValue end
-NUM_CHAT_WINDOWS, UISpecialFrames, SlashCmdList = 1, {}, {}
-SOUNDKIT = {TELL_MESSAGE=3081}
-local output, audio
-ChatFrame1 = {AddMessage=function(_,s) assert(not output) output=s end}
+function issecretvalue(v) return v==secret end
 function PlaySound(id) audio=id end
-function PlaySoundFile(path) audio=path end
-local event = "CHAT_MSG_CHANNEL"
-local addon = {MainUI_UpdateList=function() listReady=true end, MainUI_OpenList=noop, MinimapButtonUpdate=noop, MinimapButtonSnap=noop}
-local main
-for line in io.lines("CChatNotifier.toc") do
-    local file = line:match("^([^#%s]+%.lua)")
-    if file then
-        local chunk = assert(loadfile(file))
-        if not file:match("^UI/") or file == "UI/CfgWindow.lua" then
-            chunk("CChatNotifier", addon)
-            if file == "main.lua" then main=frames[#frames] end
-        end
+function GetPlayerInfoByGUID(g) assert(g~=secret);return "Mage","MAGE" end
+RAID_CLASS_COLORS={MAGE={colorStr="ff123456"}}
+function GetChatWindowInfo(i) return i==1 and "" or "Trade",nil,nil,nil,nil,nil,true end
+NUM_CHAT_WINDOWS=5
+ChatFrame1={AddMessage=function(_,s) assert(not output);output=s end}
+UIParent,Minimap,GameTooltip=widget(),widget(),widget()
+UISpecialFrames,SlashCmdList,StaticPopupDialogs={},{},{}
+SLASH_OTHER1="/ccn"
+local function installFilters()
+    function ChatFrame_AddMessageEventFilter(event,fn) assert(not filters[event]);filters[event]=fn end
+    function ChatFrame_RemoveMessageEventFilter(event,fn) assert(filters[event]==fn);filters[event]=nil end
+end
+if interface==16001 then
+    installFilters()
+    local canvas
+    Settings={
+        RegisterCanvasLayoutCategory=function(f) canvas=f;return {GetID=function() return 17 end} end,
+        RegisterAddOnCategory=noop,
+        OpenToCategory=function(id) assert(id==17);canvas:Show() end,
+    }
+end
+local function event(name,...)
+    for _,f in ipairs(frames) do
+        if f.events[name] then f.scripts.OnEvent(f,name,...) end
     end
 end
-local delayed={}
-C_Timer={After=function(_,fn) delayed[#delayed+1]=fn end}
-Minimap=widget()
-CChatNotifierMMIcon=widget()
-CChatNotifierMMIcon.icon=widget()
-CChatNotifierMMIcon.overlay=widget()
-assert(loadfile("UI/minimapButton.lua"))("CChatNotifier",addon)
-local positioned=false
-CChatNotifierMMIcon.SetPoint=function() positioned=true end
-CChatNotifierMMIcon.GetCenter=noop
-Minimap.GetCenter=noop
-addon:MinimapButtonSnap()
-assert(not positioned)
-CChatNotifierMMIcon.GetCenter=function() return 10,20 end
-addon:MinimapButtonSnap()
-assert(not positioned)
-Minimap.GetCenter=function() return 15,15 end
-addon:MinimapButtonSnap()
-assert(positioned)
-local cfg = {firstStart=false, version="1.1", outputFormat="<ff66ff>[{T}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}"}
-CChatNotifier_settings = cfg
-local dispatch = main.scripts.OnEvent
-dispatch(main,"ADDON_LOADED","CChatNotifier")
-assert(cfg.sendercolor=="|cFFff66ff", "sender color")
-assert(previews>0, "initial preview")
-local function testNotification()
-    for _,button in ipairs(frames) do
-        if button.value=="测试通知" then
-            output=nil
-            button.scripts.OnClick(button)
-            assert(output:find("|Hplayer:星辰 风语|h星辰 风语|h",1,true), "dual-name preview")
-            assert(output:find("[大脚]",1,true) and output:find("|cFF00ff00血色|cFFffffaa自强来个奶",1,true))
-            assert(not output:find("!",1,true) and not output:find("！",1,true))
-            output=nil
-            return
-        end
-    end
-    error("test notification button missing")
+local A={}
+for line in io.lines("ChatBeacon.toc") do
+    local path=line:match("^([^#%s]+%.lua)")
+    if path then assert(loadfile(path))("ChatBeacon",A) end
 end
-testNotification()
-assert(cfg.version=="1.2.3" and cfg.outputFormat:find("{S}"))
-assert(listReady)
-local function checkSlider(initial)
-    assert(slider.direction=="HORIZONTAL" and rawget(slider,"thumb"))
-    assert(slider.lo==0 and slider.hi==60 and slider.step==1)
-    assert(slider.current==initial and slider.curVal.value==initial)
-    for _,v in ipairs({0,1,60}) do
-        slider:SetValue(v)
-        assert(cfg.antiSpamWindow==v and slider.curVal.value==v)
-    end
-    slider:SetValue(12.7)
-    assert(cfg.antiSpamWindow==13 and slider.current==13 and slider.curVal.value==13)
+event("ADDON_LOADED","ChatBeacon")
+event("PLAYER_LOGIN")
+local cfg=A.cfg
+assert(ChatBeaconDB.settings==cfg and cfg.enabled and not A.mode)
+assert(SLASH_CHATBEACON1=="/cb" and not SLASH_CHATBEACON3)
+local command=SlashCmdList.CHATBEACON
+command("")
+assert(A.list:IsShown())
+A.list.submit.scripts.OnClick()
+assert(not next(A.rules))
+A.list.input:SetText("foo")
+A.list.input.scripts.OnEnterPressed()
+assert(A.rules.foo and A.mode)
+A.list.input:SetText("FOO")
+A.list.submit.scripts.OnClick()
+assert(A.list.input:GetText()=="FOO")
+A.list.input.scripts.OnEscapePressed()
+assert(A.list.input:GetText()=="")
+A:RemoveRule("foo")
+assert(not A.mode)
+for _,key in ipairs({"overview","general","notify","help"}) do
+    A:OpenSettings(key)
+    assert(A.panel.selected==key)
 end
-checkSlider(45)
-local builder=addon:GetSettingsBuilder()
-local options={[1]="One",[2]="Two",[10]="Ten"}
-local button=builder:MakeDropdown("chatFrame","Frame","Tip",100,function() return options end,138)
-assert(button.scripts.OnEnter and button.scripts.OnLeave)
-button.scripts.OnClick(button)
-assert(cfg.chatFrame==2)
-button.scripts.OnClick(button)
-assert(cfg.chatFrame==10)
-options[10]="Updated"
-for _,fn in ipairs(delayed) do fn() end
-assert(button.value=="Updated")
-builder:default()
-assert(cfg.antiSpamWindow==45 and slider.current==45 and slider.curVal.value==45)
-assert(button.value=="One")
-SlashCmdList.CCNCFG()
-addon:GetSettingsBuilder():refresh()
-dispatch(main,"PLAYER_LOGIN")
-assert(main.events[event])
-local function send(msg,channel,user)
+local interval=A.panel.seconds
+interval:SetText("999")
+interval.scripts.OnEnterPressed(interval)
+assert(cfg.antiSpamWindow==300)
+interval:SetText("45")
+interval.scripts.OnEditFocusLost(interval)
+assert(cfg.antiSpamWindow==45)
+local edit=A.panel.formatBox
+edit:SetText("{P} {MF}")
+edit.scripts.OnEnterPressed(edit)
+assert(cfg.outputFormat=="{P} {MF}")
+A:SetOption("outputFormat",A.L.defaultFormat)
+command("test")
+assert(output:find("星辰 风语",1,true) and output:find("血色",1,true) and audio==3081)
+output=nil
+for _,locale in pairs(A.locales) do
+    for k in pairs(A.locales.enUS) do assert(locale[k],k) end
+    assert(locale.sample:find(locale.keyword,1,true))
+end
+assert(A:SaveRule("-代练"))
+assert(not A.mode)
+command("add 血色 + 自强-AA OR 祖尔&任务")
+assert(A.mode==(interface==16001 and "filter" or "event"))
+local channel="CHAT_MSG_CHANNEL"
+local function line(msg,who,id,guid,source)
     output,audio=nil,nil
-    now=now+46
-    local args = {msg,user or "Other","",channel or "1. 大脚世界频道85"}
-    if main.events[event] then dispatch(main,event,unpack(args))
-    else assert(filters[event](nil,event,unpack(args))==false) end
+    local fn=filters[channel]
+    if fn then
+        assert(fn({},channel,msg,who or "Other","",source or "1. 大脚世界频道85",nil,nil,nil,nil,nil,nil,id,guid)==false)
+    else
+        event(channel,msg,who or "Other","",source or "1. 大脚世界频道85",nil,nil,nil,nil,nil,nil,id,guid)
+    end
     return output
 end
-addon:AddToList("血色 + 自强-AA OR 祖尔&任务")
-assert(send("自强血色50%"):find("50%%") and audio==3081)
-assert(not send("自强血色aa"))
-assert(send("祖尔任务"))
-assert(not send("血色任务"))
-addon:AddToList("-代练")
-assert(not send("自强血色代练"))
-addon:ToggleEntry("-代练")
-assert(send("自强血色代练"))
-addon:ClearList()
-addon:AddToList("[,123,abc,血色")
-assert(not send("|A:abc:16:16|a"))
-assert(send("|A:abc:16:16|a AbC"))
+local function send(msg,source,who)
+    now=now+46
+    return line(msg,who,nil,nil,source)
+end
+assert(send("自强血色50%"):find("50%%"))
+assert(not send("自强血色aa") and send("祖尔任务") and not send("血色任务"))
+assert(not send("祖尔任务代练"))
+A:ToggleRule("-代练")
+assert(send("祖尔任务代练"))
+A:ClearRules()
+assert(not A.mode and not filters[channel])
+assert(A:SaveRule("abc,123,血色"))
+assert(not send("|A:abc:16:16|a") and send("|A:abc:16:16|a AbC"))
 assert(not send("|Hitem:123|h[装备]|h |T123|t |cff123456内容|r"))
 assert(send("|Hitem:123|h[装备]|h 123"))
 for raw, short in pairs({
@@ -179,142 +177,97 @@ for raw, short in pairs({
 }) do
     assert(send("AbC",raw):find("["..short.."]",1,true),raw)
 end
-assert(not send(secretValue) and not send("abc",nil,secretValue))
-assert(send("abc",secretValue))
-assert(not send("abc",nil,"Me"))
+assert(not send(secret) and not send("abc",nil,secret))
+assert(send("abc",secret))
+assert(not send("abc",nil,UnitName()))
 GlobalIgnoreDB={ignoreList={"Other"}}
 assert(not send("abc"))
 GlobalIgnoreDB={}
-assert(send("abc"))
-now=now-45
-assert(not send("abc"))
-addon:ToggleAddon()
-assert(not main.events[event])
-filters={}
-function ChatFrame_AddMessageEventFilter(e,f) assert(not filters[e]) filters[e]=f end
-function ChatFrame_RemoveMessageEventFilter(e,f) assert(filters[e]==f) filters[e]=nil end
-addon:ToggleAddon()
-cfg.soundId="test.ogg"
-assert(send("abc") and audio=="test.ogg")
-cfg.soundId=""
-assert(send("abc") and not audio)
-addon:ToggleAddon()
-assert(not next(filters))
-addon:ToggleAddon()
-assert(filters[event] and not main.events[event])
-cfg.outputFormat="custom {MF}"
-cfg.version="1.1"
-UIDropDownMenu_SetWidth, UIDropDownMenu_SetText, UIDropDownMenu_Initialize = noop, noop, noop
-UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton = widget, noop
-Settings={RegisterCanvasLayoutCategory=function() return {GetID=function() return 42 end} end,
-    RegisterAddOnCategory=noop, OpenToCategory=noop}
-previews=0
-cfg.antiSpamWindow=27
-addon:SetupSettings()
-checkSlider(27)
-slider:SetValue(45)
-assert(previews>0, "native initial preview")
-assert(addon:GetSettingsBuilder().categoryID==42)
-assert(send("AbC")=="custom AbC")
-addon:ClearList()
-addon:AddToList("血色,祖尔,-代练")
-assert(not send("祖尔代练"))
-assert(send("血色"))
-addon:RemoveFromList("血色,祖尔,-代练")
-assert(not send("血色"))
-addon:AddToList("abc&def")
-cfg.outputFormat="{MS}{MF}{ME}"
-local result=send("ABC Def 50% {T}")
-assert(result:find("ABC",1,true) and result:find("Def",1,true) and result:find("50% {T}",1,true))
-cfg.outputFormat="{S}"
-output=nil
-now=now+46
-filters.CHAT_MSG_SAY(nil,"CHAT_MSG_SAY","abc def","Another")
-assert(output==addon:GetLocalization().VICINITY)
-output=nil
-cfg.outputFormat="{P}"
-RAID_CLASS_COLORS={MAGE={colorStr="ff123456"}}
-function GetPlayerInfoByGUID(guid) assert(guid=="GUID") return "Mage","MAGE" end
-filters.CHAT_MSG_YELL(nil,"CHAT_MSG_YELL","abc def","Mage",nil,nil,nil,nil,nil,nil,nil,nil,1,"GUID")
-assert(output:find("|cff123456",1,true))
-
-local function line(who,id,guid)
-    output=nil
-    filters[event]({},event,"abc def",who,nil,"1. 大脚世界频道85",nil,nil,nil,nil,nil,nil,id,guid)
-    return output
+A:ClearRules()
+assert(not A:SaveRule("aa&&b") and not A:SaveRule(string.rep("风",121)))
+assert(A:SaveRule(string.rep("风",120)))
+A:ClearRules()
+assert(A:SaveRule("abc+DEF"))
+assert(not A:SaveRule("ABC & def"))
+A:ToggleRule("abc+DEF")
+assert(not A.mode)
+assert(A:SaveRule("abc"))
+assert(not A:SaveRule("abc","abc+DEF"))
+assert(A:SaveRule("abc & xyz","abc+DEF") and not A.rules["abc & xyz"].enabled)
+A:ToggleRule("abc & xyz")
+assert(A.index.rows[1].word=="abc & xyz")
+assert(A:Match("abc XYZ","abc xyz")=="abc & xyz")
+assert(send("abc XYZ"):find("|cFF00ff00XYZ",1,true))
+A:ClearRules()
+for _,pair in ipairs({{"1.5","1.5"},{"[魔纹布]","[魔纹布]"},{"100%","100%"},
+    {[[\+10]],"+10"},{[[5\-10]],"5-10"},{[[a\,b]],"a,b"},{[[a\&b]],"a&b"},{[[a\\b]],[[a\b]]}}) do
+    assert(A:SaveRule(pair[1]))
+    assert(send(pair[2]),pair[1])
 end
-cfg.outputFormat=addon:GetLocalization().CHAT_NOTIFY_FORMAT
-addon:RefreshColors()
-cfg.antiSpamWindow=0
-local a,b,c="星辰 风语","星辰 月影","晨曦 风语"
-function UnitName() return a end
-function UnitGUID() return "Self" end
-function GetPlayerInfoByGUID() return "Mage","MAGE" end
-assert(not line(a,10,"Self") and not line(a,10,secretValue))
-if interface == 50502 then
-    assert(not line(a.."-Realm",11,"Other"))
-    local old=line(b.."-Realm",12,"Self")
-    assert(old:find("|Hplayer:"..b.."-Realm|h"..b.."|h",1,true))
-    assert(not line(b.."-Realm",12,"Self"))
-    print("PASS: 50502 legacy names, settings and filters")
-    return
+assert(not send("125"))
+A:ClearRules()
+A:SetOption("matchMode","pattern")
+assert(A:SaveRule("1.5") and send("125"))
+assert(not A:SaveRule("["))
+assert(A:SaveRule("level %d%d") and send("Level 80"))
+A:ClearRules()
+A:SetOption("matchMode","literal")
+command("off")
+assert(not A.mode)
+installFilters()
+command("on")
+assert(not A.mode)
+assert(A:SaveRule("abc"))
+assert(A.mode=="filter")
+local b,c="星辰 月影","晨曦 风语"
+A:SetOption("antiSpamWindow",0)
+assert(line("abc",b,1,"B") and not line("abc",b,1,"B") and line("abc",b,2,"B"))
+assert(line("abc",b,secret,secret) and line("abc",b,0))
+for i=100,227 do assert(line("abc",b,i)) end
+assert(line("abc",b,1))
+if interface==16001 then
+    assert(not line("abc","Alias",nil,"self"))
+    assert(line("abc",b,nil,"B"):find("|Hplayer:"..b.."|h"..b.."|h|cFFff66ff]:",1,true))
+else
+    assert(not line("abc",UnitName().."-Realm"))
+    assert(line("abc",b.."-Realm"):find("|Hplayer:"..b.."-Realm|h"..b.."|h",1,true))
 end
-assert(not line("Alias",11,"Self"))
-local msg=line(b,12,"B")
-assert(msg:find("|Hplayer:"..b.."|h"..b.."|h|cFFff66ff]:",1,true))
-assert(not line(b,12,"B") and line(b,13,"B"))
-for i=101,228 do assert(line(b,i,"B")) end
-assert(line(b,12,"B"),"old IDs must expire")
-assert(line(b,0) and line(b,0) and line(b,secretValue,secretValue))
 GlobalIgnoreDB.ignoreList={b,"晨曦"}
-assert(not line(b,14,"B") and line(c,15,"C"))
+assert(not line("abc",b) and line("abc",c))
 GlobalIgnoreDB.ignoreList={}
-cfg.antiSpamWindow=45
-now=now+50
-assert(line(b,16,"B") and line(c,17,"C"))
-assert(not line(b,18,secretValue) and not line(c,19))
-assert(not line("Alias",20,"B"))
-now=now+50
-assert(line(c,21) and not line(c,22,"C"))
-for _,case in ipairs({{"{P}","|r"},{"<112233>x<>[{P}]","|r"},
-    {"<<112233>><abcdef>x<>[{P}]","|cFF112233"}}) do
-    cfg.outputFormat=case[1]
-    addon:RefreshColors()
-    assert(cfg.sendercolor==case[2])
-end
-for _,lang in ipairs({"enUS","deDE","zhCN"}) do
-    function GetLocale() return lang end
-    local temp={}
-    assert(loadfile("i18n/loc.lua"))("CChatNotifier",temp)
-    for _,file in ipairs({"enUS","deDE","zhCN"}) do
-        assert(loadfile("i18n/"..file..".lua"))("CChatNotifier",temp)
-    end
-    local loc=temp:GetLocalization()
-    local format=loc.CHAT_NOTIFY_FORMAT
-    assert(not format:find("!",1,true) and not format:find("！",1,true))
-    assert(loc.PREVIEW_PLAYER:match("^%S+ %S+$"))
-    assert(loc.PREVIEW_MESSAGE:find(loc.PREVIEW_KEYWORD,1,true))
-    local previous=loc.LEGACY_NOTIFY_FORMAT
-    assert(previous:find("!",1,true) or previous:find("！",1,true))
-    local saved=CChatNotifier_settings
-    temp.GetSettingsBuilder=addon.GetSettingsBuilder
-    temp.FormNotifyMsg=addon.FormNotifyMsg
-    assert(loadfile("settings.lua"))("CChatNotifier",temp)
-    for _,suffix in ipairs({""," custom!"}) do
-        CChatNotifier_settings={version="1.2.2",outputFormat=previous..suffix}
-        temp:SetupSettings()
-        assert(CChatNotifier_settings.outputFormat==(suffix=="" and format or previous..suffix))
-    end
-    CChatNotifier_settings=saved
-    for file in io.lines("CChatNotifier.toc") do
-        file=file:match("^([^#%s]+%.lua)")
-        if file and not file:find("^i18n/") then
-            for row in io.lines(file) do
-                for key in row:gmatch('L%["(.-)"%]') do
-                    assert(rawget(temp:GetLocalization(),key),lang.." "..key)
-                end
-            end
-        end
-    end
-end
-print("PASS: settings, locales, colors, channels, dual names, dedup, matching, sound and migration")
+A:SetOption("antiSpamWindow",45)
+assert(line("abc",b,nil,"B") and not line("ABC",b,nil,secret))
+assert(line("abc new",b,nil,"B") and line("abc",c,nil,"C"))
+assert(not line("abc","Alias",nil,"B"))
+now=now+45
+assert(line("abc",b))
+A:SetOption("antiSpamMode","sender")
+assert(line("abc",b) and not line("abc new",b) and line("abc",c))
+A:SetOption("antiSpamMode","message")
+assert(line("abc",b) and not line("abc",c) and line("abc new",c))
+for i=1,1025 do assert(line("abc"..i,b)) end
+assert(line("abc",b))
+cfg.chatFrame=5
+A:RefreshFrames()
+assert(A.target==1 and cfg.chatFrame==5)
+ChatFrame5=ChatFrame1
+event("UPDATE_CHAT_WINDOWS")
+assert(A.target==5)
+A:SetOption("sound","none")
+assert(send("abc") and not audio)
+A:SetOption("shorten",false)
+assert(send("abc"):find("1. 大脚世界频道85",1,true))
+cfg.language="deDE"
+A:LoadDB()
+assert(A.cfg.outputFormat==A.locales.deDE.defaultFormat and A.rules.abc.enabled)
+cfg.outputFormat="custom {MF}"
+cfg.language="zhTW"
+A:LoadDB()
+assert(A.locale=="zhTW" and cfg.outputFormat=="custom {MF}")
+A:RemoveRule("abc")
+assert(not A.mode and not next(filters))
+for i=1,100 do A.rules["term"..i]={enabled=true} end
+A:Changed()
+local start=os.clock()
+for i=1,10000 do assert(not line("unmatched "..i,b)) end
+print(("PASS %d: UI, rules, locales, chat, cooldowns. 100 rules / 10000 misses %.3fs"):format(interface,os.clock()-start))

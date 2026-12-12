@@ -1,74 +1,74 @@
-local _addonName, _addon = ...;
-local L = _addon:AddLocalization("zhCN", true);
-if L == nil then return; end
-
-L["Antispam Window"] = "反刷屏间隔";
-L["Set the time window for blocking spam message.(seconds)"] = "设置屏蔽刷屏消息的时间跨度(秒)";
-L["Sender Class Color"] = "职业着色";
-L["Set if color the sender's name by class"] = "将发送者名字按职业着色";
-
-
-
-L["FIRST_START_MSG"] = "|cFF00FF00" .. _addonName .. "|r|cFFffb178: 打开设置界面命令:/ccn, 或点击地图按钮(设置可隐藏)";
-
-L["CHAT_NOTIFY_FOUND_SAYYELL"] = "找到 |cFF00FF00%s|r! |cFFFF66FF|H玩家:%s|h[%s]|h|r: %s";
-L["CHAT_NOTIFY_FOUND_CHANNEL"] = "找到 |cFF00FF00%s|r! |cFFFF66FF|H玩家:%s|h[%s]|h|r in %s: %s";
-
-L["CHAT_NOTIFY_FORMAT"] = "<ff66ff>[{T}] [{S}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
-L["LEGACY_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] 找到 <00ff00>{K}<>！[{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
-L["PREVIEW_PLAYER"] = "星辰 风语";
-L["PREVIEW_CHANNEL"] = "大脚";
-L["PREVIEW_KEYWORD"] = "血色";
-L["PREVIEW_MESSAGE"] = "血色自强来个奶";
-L["ERR_NOTIFY_FORMAT_MISSING"] = "通知格式没有设置,请到设置界面建立一个通知格式,或重置默认格式.";
-
-L["SOUND_NO_SOUND"] = "- 无声 -";
-
-L["SETTINGS_HEAD_GENERAL"] = "普通";
-L["SETTINGS_PLAY_SOUND"] = "启用声音提示";
-L["SETTINGS_PLAY_SOUND_TT"] = "找到关键词后发出声音提示.";
-L["SETTINGS_TEST_CHAT"] = "测试通知";
-L["SETTINGS_CHATFRAME"] = "通知发送频道:";
-L["SETTINGS_CHATFRAME_TT"] = "选择显示通知的频道(聊天框名).";
-L["SETTINGS_SNAP_MINIMAP"] = "图标依附小地图";
-L["SETTINGS_SNAP_MINIMAP_TT"] = "图标依附至小地图框的边缘.";
-L["SETTINGS_MINIMAP"] = "显示小地图图标";
-L["SETTINGS_MINIMAP_TT"] = "显示打开关键词列表的小地图按钮，也可使用 /ccn。";
-L["SETTINGS_SOUNDID"] = "提示音:";
-L["SETTINGS_SOUNDID_TT"] = "选择通知提示音.";
-L["SETTINGS_HEAD_FORMAT"] = "通知格式";
-L["SETTINGS_FORMAT_DESC"] = 
-[[用户可以自定义通知格式,可以参考默认的格式进行修改.
-
-|cFFFFFF00定义颜色使用:
-|cFF00FFFF<RRGGBB>|r 颜色字段. RRGGBB是16进制颜色码, 说明参见百度.
-|cFF00FFFF<<RRGGBB>>|r 定义默认颜色,未设置即为白色.
-|cFF00FFFF<>|r 后续字段采用默认颜色.
-
-|cFFFFFF00字段占位符:
-|cFF00FFFF{K}|r 搜索的关键字.
-|cFF00FFFF{S}|r 信息的频道源.
-|cFF00FFFF{P}|r 信息发送者的玩家名链接.
-|cFF00FFFF{MS}|r 信息开始处.
-|cFF00FFFF{MF}|r 信息中找到的关键字.
-|cFF00FFFF{ME}|r 信息中其余文字
-|cFF00FFFF{T}|r 当前服务器时间hh:mm.]];
-L["SETTINGS_FORMAT_RESET"] = "重置默认格式";
-
-L["VICINITY"] = "附近";
-
-L["UI_ADDFORM_TITLE"] = "新建搜索";
-L["UI_ADDFORM_NAME"] = "输入关键词：英文逗号或 or 表示任选，& 或 + 表示同时包含，- 表示排除";
-L["UI_ADDFORM_ADD_BUTTON"] = "添加";
-L["UI_BACK"] = "返回";
-L["UI_ADDFORM_ERR_NO_INPUT"] = "词条还是空的!";
-
-L["UI_RMALL_TITLE"] = "删除所有关键字段";
-L["UI_RMALL_DESC"] = "确认列表中所有项目都被删除?";
-L["UI_RMALL_REMOVE"] = "删除";
-L["UI_CANCEL"] = "取消";
-
-L["UI_MMB_OPEN"] = "打开 " .. _addonName;
-
-L["UI_EDITFORM_TITLE"] = "编辑搜索";
-L["UI_EDITFORM_CONFIRM_BUTTON"] = "确认修改";
+local _, A = ...
+A.locales = A.locales or {}
+A.locales.zhCN = {
+    title="聊天信标",
+    auto="跟随客户端",
+    language="界面语言",
+    reload="重载界面以应用新语言？",
+    now="立即重载",
+    later="稍后",
+    overview="概览",
+    general="常规设置",
+    notify="通知设置",
+    help="使用帮助",
+    settings="设置",
+    rules="关键词管理",
+    add="添加",
+    edit="编辑",
+    remove="删除",
+    save="保存",
+    cancel="取消",
+    clear="清空全部",
+    confirm="再次点击确认清空",
+    empty="在上方输入规则，按回车添加。",
+    badRule="请检查语法和长度（1–120 字符）。",
+    duplicate="规则已存在。",
+    added="已添加",
+    active="监听中",
+    idle="等待有效规则",
+    off="已关闭",
+    enabled="开启监听",
+    pause="暂停监听",
+    resume="开启监听",
+    counts="共 %d 条 · 启用 %d · 暂停 %d",
+    blocks="全局排除词",
+    invalid="无效规则",
+    filter="聊天过滤器",
+    event="聊天事件",
+    matchMode="关键词匹配",
+    literal="纯文本",
+    pattern="Lua 模式",
+    antiSpamMode="防刷屏模式",
+    sender_message="玩家及消息内容",
+    sender="玩家",
+    message="消息内容",
+    interval="间隔（0–300 秒）",
+    showMinimapButton="显示小地图按钮",
+    snapToMinimap="吸附到小地图",
+    chatFrame="通知聊天窗口",
+    window="聊天窗口",
+    sound="提示音",
+    none="静音",
+    tell="密语提示音",
+    invite="组队邀请",
+    raid="团队警告",
+    ready="准备确认",
+    quest="任务完成",
+    ping="地图标记",
+    classColor="职业着色",
+    shorten="频道名称缩写",
+    format="通知格式（回车保存）",
+    reset="恢复默认格式",
+    test="测试通知",
+    nearby="附近",
+    sample="血色自强来个奶",
+    keyword="血色",
+    player="星辰 风语",
+    channel="大脚",
+    hint="点击切换，右键反向切换",
+    syntax="A,B 或 A or B 表示任选。A&B 或 A+B 要求同时包含。A-B 排除 B。单独的 -B 全局排除 B。or 两侧留空格。",
+    escape="用反斜线转义 + - & , 和反斜线本身。Lua 模式支持 %d 等模式符（数字）。示例",
+    tokens="{T} 时间 · {S} 来源 · {P} 玩家 · {K} 规则\n{MS} 前文 · {MF} 命中 · {ME} 后文\n<RRGGBB> 颜色 · <<RRGGBB>> 默认色 · <> 恢复",
+    example="血色+自强-AA or 祖尔&任务",
+    defaultFormat="<ff66ff>[{T}] [{S}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}",
+}

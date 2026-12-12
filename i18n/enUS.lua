@@ -1,71 +1,74 @@
-local _addonName, _addon = ...;
-local L = _addon:AddLocalization("enUS", true);
-if L == nil then return; end
-
-L["FIRST_START_MSG"] = "|cFF00FF00" .. _addonName .. "|r|cFFffb178: List UI can be opened with /ccn or the button on the minimap. You can hide the button in settings.";
-
-L["CHAT_NOTIFY_FOUND_SAYYELL"] = "Found |cFF00FF00%s|r! |cFFFF66FF|Hplayer:%s|h[%s]|h|r: %s";
-L["CHAT_NOTIFY_FOUND_CHANNEL"] = "Found |cFF00FF00%s|r! |cFFFF66FF|Hplayer:%s|h[%s]|h|r in %s: %s";
-
-L["CHAT_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] Found <00ff00>{K}<> [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
-L["LEGACY_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] Found <00ff00>{K}<>! [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
-L["PREVIEW_PLAYER"] = "Elara Dawn";
-L["PREVIEW_CHANNEL"] = "LFG";
-L["PREVIEW_KEYWORD"] = "Scarlet Monastery";
-L["PREVIEW_MESSAGE"] = "Looking for a healer for Scarlet Monastery";
-L["ERR_NOTIFY_FORMAT_MISSING"] = "No format set, go into settings and create a format or reset it to default.";
-
-L["SOUND_NO_SOUND"] = "- No sound -";
-
-L["SETTINGS_HEAD_GENERAL"] = "General";
-L["SETTINGS_PLAY_SOUND"] = "Activate sound";
-L["SETTINGS_PLAY_SOUND_TT"] = "Play sound when a search keyword was found.";
-L["SETTINGS_TEST_CHAT"] = "Test notification";
-L["SETTINGS_CHATFRAME"] = "Notification chatframe:";
-L["SETTINGS_CHATFRAME_TT"] = "Choose chatframe (tab) in which the notifications should appear.";
-L["SETTINGS_SNAP_MINIMAP"] = "Snap button to minimap";
-L["SETTINGS_SNAP_MINIMAP_TT"] = "Snap minimap button to minimap border.";
-L["SETTINGS_MINIMAP"] = "Show minimap button";
-L["SETTINGS_MINIMAP_TT"] = "Show button for opening the list. Alternatively you can use /ccn.";
-L["SETTINGS_SOUNDID"] = "Notification sound:";
-L["SETTINGS_SOUNDID_TT"] = "Choose sound to play as notification.";
-L["SETTINGS_HEAD_FORMAT"] = "Notification Format";
-L["SETTINGS_FORMAT_DESC"] = 
-[[You can set a custom format for the notification message! See default format for how to use it.
-
-|cFFFFFF00Set colors using:
-|cFF00FFFF<RRGGBB>|r Color subsequent text. RRGGBB is a hexcolor, use google if needed!
-|cFF00FFFF<<RRGGBB>>|r Define default color, white if not set.
-|cFF00FFFF<>|r Subsequent text will have the default color.
-
-|cFFFFFF00Placeholders for content:
-|cFF00FFFF{K}|r The found keyword you set.
-|cFF00FFFF{S}|r The source channel of the message.
-|cFF00FFFF{P}|r Playerlink for author of the message.
-|cFF00FFFF{MS}|r Start of the message.
-|cFF00FFFF{MF}|r The part with the found keyword.
-|cFF00FFFF{ME}|r The rest of the message.
-|cFF00FFFF{T}|r The current server time as hh:mm.]];
-L["SETTINGS_FORMAT_RESET"] = "Reset format to default";
-
-L["VICINITY"] = "vicinity";
-
-L["UI_ADDFORM_TITLE"] = "New Search";
-L["UI_ADDFORM_NAME"] = "Keywords: comma or OR for alternatives, & or + to require, - to exclude";
-L["UI_ADDFORM_ADD_BUTTON"] = "Add";
-L["UI_BACK"] = "Back";
-L["UI_ADDFORM_ERR_NO_INPUT"] = "Term field is empty!";
-
-L["UI_RMALL_TITLE"] = "Delete Everything";
-L["UI_RMALL_DESC"] = "Delete all entries from the list?";
-L["UI_RMALL_REMOVE"] = "Delete";
-L["UI_CANCEL"] = "Cancel";
-
-L["UI_MMB_OPEN"] = "Open " .. _addonName;
-L["UI_EDITFORM_TITLE"] = " Edit Search Text";
-L["UI_EDITFORM_CONFIRM_BUTTON"] = "Edit Confirm"
-
-L["Sender Class Color"] = "Sender class color";
-L["Set if color the sender's name by class"] = "Color the sender’s name by class.";
-L["Antispam Window"] = "Spam cooldown";
-L["Set the time window for blocking spam message.(seconds)"] = "Seconds between notifications from the same player.";
+local _, A = ...
+A.locales = A.locales or {}
+A.locales.enUS = {
+    title="ChatBeacon",
+    auto="Client language",
+    language="Language",
+    reload="Reload the UI to apply the language?",
+    now="Reload",
+    later="Later",
+    overview="Overview",
+    general="General",
+    notify="Notifications",
+    help="Help",
+    settings="Settings",
+    rules="Keywords",
+    add="Add",
+    edit="Edit",
+    remove="Delete",
+    save="Save",
+    cancel="Cancel",
+    clear="Clear all",
+    confirm="Click again to clear",
+    empty="Enter a rule above. Press Enter to add it.",
+    badRule="Check syntax and length (1–120 characters).",
+    duplicate="Rule already exists.",
+    added="Added",
+    active="Monitoring",
+    idle="Waiting for rules",
+    off="Off",
+    enabled="Enable monitoring",
+    pause="Pause",
+    resume="Enable",
+    counts="%d rules · %d enabled · %d paused",
+    blocks="Global exclusions",
+    invalid="Invalid rules",
+    filter="Chat filter",
+    event="Chat events",
+    matchMode="Matching",
+    literal="Plain text",
+    pattern="Lua patterns",
+    antiSpamMode="Repeat suppression",
+    sender_message="Sender and message",
+    sender="Sender",
+    message="Message",
+    interval="Cooldown (0–300 s)",
+    showMinimapButton="Show minimap button",
+    snapToMinimap="Snap to minimap",
+    chatFrame="Output tab",
+    window="Chat window",
+    sound="Alert sound",
+    none="Silent",
+    tell="Whisper",
+    invite="Group invite",
+    raid="Raid warning",
+    ready="Ready check",
+    quest="Quest complete",
+    ping="Map ping",
+    classColor="Class colors",
+    shorten="Short channel names",
+    format="Format (Enter to save)",
+    reset="Reset format",
+    test="Test alert",
+    nearby="Nearby",
+    sample="Need healer for Scarlet Monastery",
+    keyword="Scarlet Monastery",
+    player="Elara Dawn",
+    channel="LFG",
+    hint="Click to change · right-click to go back",
+    syntax="A,B or A or B: either. A&B or A+B: both. A-B: exclude B. -B: block B globally. Use spaces around or.",
+    escape="Use backslash before + - & , or backslash. Lua mode uses patterns such as %d for a digit. Example:",
+    tokens="{T} time · {S} source · {P} player · {K} rule\n{MS} before · {MF} hit · {ME} after\n<RRGGBB> color · <<RRGGBB>> default · <> reset",
+    example="healer+raid-sale or tank&quest",
+    defaultFormat="<<ccaaaa>>[{T}] <00ff00>{K}<> [{S}] <ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}",
+}

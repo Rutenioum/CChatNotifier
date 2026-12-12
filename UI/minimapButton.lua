@@ -1,6 +1,7 @@
 local _addonName, _addon = ...;
-local L = _addon:GetLocalization();
+local L = _addon.L;
 
+_addon.icon=[[Interface\AddOns\ChatBeacon\img\beacon]]
 local atan2 = math.atan2;
 if not atan2 then
     atan2 = function(y, x)
@@ -22,11 +23,12 @@ end
 --------------------------------
 -- Setup UI elements
 --------------------------------
-local mmicon = _G.CChatNotifierMMIcon;
+local mmicon = _G.ChatBeaconMinimap;
 if not mmicon then
-    mmicon = CreateFrame("Button", "CChatNotifierMMIcon", Minimap);
+    mmicon = CreateFrame("Button", "ChatBeaconMinimap", Minimap);
 end
 mmicon:SetParent(Minimap);
+mmicon:Hide()
 _addon.MinimapButton = mmicon;
 
 mmicon:SetClampedToScreen(true);
@@ -48,7 +50,7 @@ mmicon.overlay:SetPoint("TOPLEFT", 0,0);
 mmicon.icon = mmicon.icon or mmicon:CreateTexture(nil, "BACKGROUND");
 mmicon.icon:SetWidth(20);
 mmicon.icon:SetHeight(20);
-mmicon.icon:SetTexture([[Interface\AddOns\CChatNotifier\img\logo]]);
+mmicon.icon:SetTexture(_addon.icon);
 mmicon.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95);
 mmicon.icon:SetPoint("CENTER",0,1);
 
@@ -59,13 +61,13 @@ mmicon.icon:SetPoint("CENTER",0,1);
 
 -- Open on click
 mmicon:SetScript("OnClick", function(self, arg1)
-    _addon:MainUI_OpenList();
+    _addon:OpenList();
 end)
 
 -- Tooltip
 mmicon:SetScript("OnEnter", function(self, arg1)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT", 3, -10);
-	GameTooltip:SetText(L["UI_MMB_OPEN"]);
+	GameTooltip:SetText(L.rules);
 	GameTooltip:Show();
 end)
 mmicon:SetScript("OnLeave", function(self, arg1)
@@ -92,15 +94,18 @@ local function OnUpdateHandler()
 end
 
 mmicon:SetScript("OnDragStart", function(self)
-	if CChatNotifier_settings.snapToMinimap then
+	if _addon.cfg.snapToMinimap then
 		self:SetScript("OnUpdate", OnUpdateHandler);
 	end
 	self:StartMoving();
 end)
 
-mmicon:SetScript("OnDragStop", function(self) 
+mmicon:SetScript("OnDragStop", function(self)
 	self:SetScript("OnUpdate", nil);
-	self:StopMovingOrSizing();
+	self:StopMovingOrSizing()
+    if _addon.cfg.snapToMinimap then _addon:MinimapButtonSnap() end
+    local relative=_addon.cfg.snapToMinimap and Minimap or UIParent
+    _addon.cfg.mapX,_addon.cfg.mapY=_addon.W.offset(self,relative)
 end)
 
 
@@ -114,16 +119,14 @@ function _addon:MinimapButtonSnap()
 	SnapPosition(x, y);
 end
 
---- Update texture to reflect state
+function _addon:InitMinimap()
+    local cfg=self.cfg
+    self.W.restore(mmicon,cfg.mapX,cfg.mapY,cfg.snapToMinimap and Minimap or UIParent)
+    if cfg.snapToMinimap then self:MinimapButtonSnap() end
+    self:MinimapButtonUpdate()
+end
+
 function _addon:MinimapButtonUpdate()
-    if CChatNotifier_settings.isActive then
-        mmicon.icon:SetTexture([[Interface\AddOns\CChatNotifier\img\logo]]);
-    else
-        mmicon.icon:SetTexture([[Interface\AddOns\CChatNotifier\img\logoo]]);
-    end
-    if CChatNotifier_settings.showMinimapButton then
-        mmicon:Show();
-    else
-        mmicon:Hide();
-    end
+    mmicon.icon:SetDesaturated(not self.mode)
+    mmicon:SetShown(self.cfg.showMinimapButton)
 end

@@ -1,71 +1,74 @@
-local _addonName, _addon = ...;
-local L = _addon:AddLocalization("deDE", true);
-if L == nil then return; end
-
-L["FIRST_START_MSG"] = "|cFF00FF00" .. _addonName .. "|r|cFFffb178: Listen-UI kann mit /ccn oder dem Button an der Minimap geöffnet werden. Den Button kannst du in den Einstellungen verstecken.";
-
-L["CHAT_NOTIFY_FOUND_SAYYELL"] = "Begriff |cFF00FF00%s|r gefunden! |cFFFF66FF|Hplayer:%s|h[%s]|h|r: %s";
-L["CHAT_NOTIFY_FOUND_CHANNEL"] = "Begriff |cFF00FF00%s|r gefunden! |cFFFF66FF|Hplayer:%s|h[%s]|h|r in %s: %s";
-
-L["CHAT_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] <00ff00>{K}<> gefunden [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
-L["LEGACY_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] <00ff00>{K}<> gefunden! [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
-L["PREVIEW_PLAYER"] = "Elara Morgenstern";
-L["PREVIEW_CHANNEL"] = "LFG";
-L["PREVIEW_KEYWORD"] = "Kloster";
-L["PREVIEW_MESSAGE"] = "Suchen Heiler für das Kloster";
-L["ERR_NOTIFY_FORMAT_MISSING"] = "Kein Format festgelegt, gehe in die Einstellungen um eines zu erstellen, oder auf den Standardwert zurückzusetzen.";
-
-L["SOUND_NO_SOUND"] = "- Kein Ton -";
-
-L["SETTINGS_HEAD_GENERAL"] = "Allgemein";
-L["SETTINGS_PLAY_SOUND"] = "Ton aktivieren";
-L["SETTINGS_PLAY_SOUND_TT"] = "Spiele Ton wenn ein Schlüsselwort gefunden wurde.";
-L["SETTINGS_TEST_CHAT"] = "Benachrichtigung testen";
-L["SETTINGS_CHATFRAME"] = "Chatfenster:";
-L["SETTINGS_CHATFRAME_TT"] = "Wähle in welchem Chatfenster (Tab) die Benachrichtigung erscheinen soll.";
-L["SETTINGS_MINIMAP"] = "Minimapbutton anzeigen";
-L["SETTINGS_MINIMAP_TT"] = "Zeige Button zum Öffnen der Liste an. Alternativ kann /ccn verwendet werden.";
-L["SETTINGS_SNAP_MINIMAP"] = "Button an Minimap einrasten";
-L["SETTINGS_SNAP_MINIMAP_TT"] = "Raste den Minimapbutton an Rand der Minimap ein.";
-L["SETTINGS_SOUNDID"] = "Benachrichtigungston:";
-L["SETTINGS_SOUNDID_TT"] = "Wähle welcher Ton als Benachrichtigung abgespielt werden soll.";
-L["SETTINGS_HEAD_FORMAT"] = "Benachrichtigungsformat";
-L["SETTINGS_FORMAT_DESC"] = 
-[[Du kannst ein eigenes Format für Benachrichtigungen erstellen! Siehe Standardformat bezüglich Nutzung.
-
-|cFFFFFF00Setze Farben mit:
-|cFF00FFFF<RRGGBB>|r Färbt nachfolgenden Text. RRGGBB ist eine Hexfarbe, nutze google wenn nötig!
-|cFF00FFFF<<RRGGBB>>|r Legt die Standardfarbe fest, weiß wenn nicht gesetzt.
-|cFF00FFFF<>|r Nachfolgender Text hat wieder Standardfarbe.
-
-|cFFFFFF00Platzhalter für Inhalt:
-|cFF00FFFF{K}|r Das gefunde Schlüsselwort.
-|cFF00FFFF{S}|r Der Quellenkanal der Nachricht.
-|cFF00FFFF{P}|r Spielerlink der Verfassers.
-|cFF00FFFF{MS}|r Anfang der Nachricht.
-|cFF00FFFF{MF}|r Nachrichtenteil mit gefundenem Schlüsselwort.
-|cFF00FFFF{ME}|r Der Rest der Nachricht.
-|cFF00FFFF{T}|r Die aktuelle Serverzeit als hh:mm.]];
-L["SETTINGS_FORMAT_RESET"] = "Format zurücksetzen";
-
-L["VICINITY"] = "Umgebung";
-
-L["UI_ADDFORM_TITLE"] = "Neue Suche";
-L["UI_ADDFORM_NAME"] = "Suchwörter: Komma oder OR für Alternativen, & oder + für UND, - zum Ausschließen";
-L["UI_ADDFORM_ADD_BUTTON"] = "Hinzufügen";
-L["UI_BACK"] = "Zurück";
-L["UI_ADDFORM_ERR_NO_INPUT"] = "Begriffsfeld ist leer!";
-
-L["UI_RMALL_TITLE"] = "Alles Löschen";
-L["UI_RMALL_DESC"] = "Alle Einträge aus der Liste löschen?";
-L["UI_RMALL_REMOVE"] = "Löschen";
-L["UI_CANCEL"] = "Abbrechen";
-
-L["UI_MMB_OPEN"] = "Öffne " .. _addonName;
-
-L["Sender Class Color"] = "Klassenfarbe";
-L["Set if color the sender's name by class"] = "Namen in Klassenfarbe anzeigen.";
-L["Antispam Window"] = "Sperrzeit";
-L["Set the time window for blocking spam message.(seconds)"] = "Sekunden zwischen Meldungen desselben Spielers.";
-L["UI_EDITFORM_TITLE"] = "Suchbegriffe bearbeiten";
-L["UI_EDITFORM_CONFIRM_BUTTON"] = "Übernehmen";
+local _, A = ...
+A.locales = A.locales or {}
+A.locales.deDE = {
+    title="ChatBeacon",
+    auto="Spielsprache",
+    language="Sprache",
+    reload="Sprache durch Neuladen übernehmen?",
+    now="Neu laden",
+    later="Später",
+    overview="Übersicht",
+    general="Allgemein",
+    notify="Meldungen",
+    help="Hilfe",
+    settings="Optionen",
+    rules="Suchbegriffe",
+    add="Neu",
+    edit="Ändern",
+    remove="Löschen",
+    save="Speichern",
+    cancel="Abbruch",
+    clear="Alle löschen",
+    confirm="Erneut bestätigen",
+    empty="Suchregel eingeben und mit Enter bestätigen.",
+    badRule="Syntax und Länge prüfen (1–120 Zeichen).",
+    duplicate="Regel bereits vorhanden.",
+    added="Hinzugefügt",
+    active="Aktiv",
+    idle="Warte auf Regeln",
+    off="Aus",
+    enabled="Überwachung",
+    pause="Pausieren",
+    resume="Aktivieren",
+    counts="%d Regeln · %d aktiv · %d pausiert",
+    blocks="Globale Ausschlüsse",
+    invalid="Ungültige Regeln",
+    filter="Chatfilter",
+    event="Chatereignisse",
+    matchMode="Suchmodus",
+    literal="Klartext",
+    pattern="Lua-Muster",
+    antiSpamMode="Wiederholungen",
+    sender_message="Spieler und Nachricht",
+    sender="Spieler",
+    message="Nachricht",
+    interval="Sperre (0–300 s)",
+    showMinimapButton="Minikartensymbol",
+    snapToMinimap="An Minikarte anheften",
+    chatFrame="Chatfenster",
+    window="Chatfenster",
+    sound="Signalton",
+    none="Stumm",
+    tell="Flüstern",
+    invite="Gruppeneinladung",
+    raid="Schlachtzugswarnung",
+    ready="Bereitschaft",
+    quest="Questabschluss",
+    ping="Kartenmarkierung",
+    classColor="Klassenfarben",
+    shorten="Kurze Kanalnamen",
+    format="Format (Enter speichert)",
+    reset="Format zurücksetzen",
+    test="Testmeldung",
+    nearby="Umgebung",
+    sample="Suchen Heiler für das Kloster",
+    keyword="Kloster",
+    player="Elara Morgenstern",
+    channel="LFG",
+    hint="Klicken zum Wechseln, rechts zurück",
+    syntax="A,B oder A or B für Alternativen. A&B oder A+B für beide. A-B ohne B. -B schließt B global aus. Leerzeichen um or setzen.",
+    escape="Mit Rückstrich + - & , und Rückstrich maskieren. Lua-Muster wie %d finden Ziffern. Beispiel",
+    tokens="{T} Zeit · {S} Quelle · {P} Spieler · {K} Regel\n{MS} davor · {MF} Treffer · {ME} danach\n<RRGGBB> Farbe · <<RRGGBB>> Standard · <> zurück",
+    example="Heiler+Gruppe-Verkauf or Tank&Quest",
+    defaultFormat="<<ccaaaa>>[{T}] <00ff00>{K}<> [{S}] <ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}",
+}
