@@ -9,7 +9,7 @@ local DEFAULTSETTINGS = {
     ["showMinimapButton"] = true,
     ["snapToMinimap"] = true,
     ["outputFormat"] = L["CHAT_NOTIFY_FORMAT"], -- fill from localization
-    ["version"] = "1.2",
+    ["version"] = "1.2.1",
     ["antiSpamWindow"] = 45,
     ["classColor"] = true,
 };
@@ -35,25 +35,31 @@ local function AfterSettingsChange()
     if CChatNotifier_settings.snapToMinimap then _addon:MinimapButtonSnap() end
 end
 
---- Extract color code
-local function extractColors(format, text)
-    local i = string.find(format, text)
-    if i and i > 7 and string.sub(format, i-1, i-1) == ">" then
-        if string.sub(format, i-2, i-2) =="<" then
-            return "|r"
-        else
-            return "|cff" .. string.sub(format, i-7, i-2)
-        end
+function _addon:FormatColors(format)
+    local default = format:match("<<(%x%x%x%x%x%x)>>")
+    local reset = default and ("|cFF" .. default) or "|r"
+    format = format:gsub("<<%x%x%x%x%x%x>>", reset):gsub("<>", reset)
+    return (format:gsub("<(%x%x%x%x%x%x)>", "|cFF%1"))
+end
+
+local function colorBefore(format, token)
+    local pos = format:find(token, 1, true)
+    if not pos then return "|r" end
+    local color = "|r"
+    for code in format:sub(1, pos-1):gmatch("|([cr]%x*)") do
+        if code:sub(1,1) == "r" then color = "|r"
+        elseif #code >= 9 then color = "|" .. code:sub(1,9) end
     end
-    return "|r"
+    return color
 end
 
 function _addon:RefreshColors()
     local cfg = CChatNotifier_settings
-    cfg.mscolor = extractColors(cfg.outputFormat, "{MS}")
-    cfg.mfcolor = extractColors(cfg.outputFormat, "{MF}")
-    cfg.mecolor = extractColors(cfg.outputFormat, "{ME}")
-    cfg.sendercolor = extractColors(cfg.outputFormat, "%[{P}%]")
+    local format = self:FormatColors(cfg.outputFormat)
+    cfg.mscolor = colorBefore(format, "{MS}")
+    cfg.mfcolor = colorBefore(format, "{MF}")
+    cfg.mecolor = colorBefore(format, "{ME}")
+    cfg.sendercolor = colorBefore(format, "{P}")
 end
 
 function _addon:SetupSettings()
@@ -65,7 +71,7 @@ function _addon:SetupSettings()
         if cfg[k] == nil then cfg[k] = v end
     end
     local oldDefault = "<ff66ff>[{T}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}"
-    if cfg.outputFormat == "" or (GetLocale() == "zhCN" and previousVersion ~= DEFAULTSETTINGS.version
+    if cfg.outputFormat == "" or (GetLocale() == "zhCN" and (not previousVersion or previousVersion == "1.1")
         and cfg.outputFormat == oldDefault) then
         cfg.outputFormat = L["CHAT_NOTIFY_FORMAT"]
     end
@@ -117,13 +123,14 @@ function _addon:SetupSettings()
         local original = cfg.outputFormat
         cfg.outputFormat = formatEdit:GetText()
         _addon:RefreshColors()
-        local text = _addon:FormNotifyMsg("mankrik", "GEN", UnitName("player"),
+        local text = _addon:FormNotifyMsg("mankrik", "GEN", UnitName("player") or "Player",
             "LFM mankriks wife exploration team!", 5, 11)
         cfg.outputFormat = original
         _addon:RefreshColors()
         return text
     end
     formatEdit:SetScript("OnTextChanged", function() prevString:SetText(Preview()) end)
+    prevString:SetText(Preview())
     row = settings:MakeSettingsRow()
     settings:MakeButton(L["SETTINGS_TEST_CHAT"], function()
         _addon:PostNotification(Preview(), CChatNotifier_settings.chatFrame)

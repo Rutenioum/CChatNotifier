@@ -78,6 +78,7 @@ end)
 local function SnapPosition(refX, refY)
 	local distTarget = (Minimap:GetWidth()/2 + mmicon:GetWidth()/2 - 5);
 	local mmX, mmY = Minimap:GetCenter();
+    if not (mmX and mmY and refX and refY) then return end
 	local angle = atan2( refY-mmY, refX-mmX );
 	mmicon:ClearAllPoints();
 	mmicon:SetPoint("CENTER", Minimap, "CENTER", (math.cos(angle) * distTarget), (math.sin(angle) * distTarget));

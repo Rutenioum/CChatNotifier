@@ -4,6 +4,17 @@ local frame = CreateFrame("Frame")
 local cache, lastSeen = {}, {}
 local secret = issecretvalue or function() return false end
 
+local unlimited = GetBuildInfo and select(4, GetBuildInfo()) == 16001
+
+local function DisplayName(author)
+    if unlimited then return author end
+    return author:match("^[^-]+") or author
+end
+
+local function ReadGUID(value)
+    if not secret(value) and type(value) == "string" and value ~= "" then return value end
+end
+
 local aliases = {
     General = "GEN", Trade = "TR", LocalDefense = "LD", ["Local Defense"] = "LD",
     LookingForGroup = "LFG", WorldDefense = "WD",
@@ -56,7 +67,7 @@ local function Rules()
 end
 
 -- Keep byte offsets in the original message. Never highlight across control codes.
-local hidden = {"|H.-|h", "|T.-|t", "|c%x%x%x%x%x%x%x%x", "|[hr]"}
+local hidden = {"|A.-|a", "|H.-|h", "|T.-|t", "|c%x%x%x%x%x%x%x%x", "|[hr]"}
 local function HiddenRanges(msg)
     local ranges = {}
     if not msg:find("|", 1, true) then return ranges end
@@ -158,26 +169,9 @@ end
 -- @param searchend End position of found keyword in message
 -- @return The finished message string
 function addon:FormNotifyMsg(search, source, from, msg, searchstart, searchend, guid, hits)
-    local formed = CChatNotifier_settings.outputFormat;
-    
-    -- Default color
-    local fstart, fend = string.find(formed, "<<%x%x%x%x%x%x>>");
-    local defaultColor = "|r";
-    if fstart ~= nil then
-        defaultColor = "|cFF" .. string.sub(formed, fstart+2, fend-2);
-        formed = string.gsub(formed, "<<%x%x%x%x%x%x>>", defaultColor);
-    end
-    formed = string.gsub(formed, "<>", defaultColor);
-
-    -- Colors
-    fstart, fend = string.find(formed, "<%x%x%x%x%x%x>");
-    while fstart ~= nil do
-        formed = string.gsub(formed, string.sub(formed, fstart, fend), "|cFF"..string.sub(formed, fstart+1, fend-1));
-        fstart, fend = string.find(formed, "<%x%x%x%x%x%x>");
-    end
-
+    local formed = self:FormatColors(CChatNotifier_settings.outputFormat)
     local cfg = CChatNotifier_settings
-    local short = from:match("^[^-]+") or from
+    local short = DisplayName(from)
     local player = string.format("|Hplayer:%s|h%s|h", from, short)
     if cfg.classColor and guid and GetPlayerInfoByGUID and RAID_CLASS_COLORS then
         local _, class = GetPlayerInfoByGUID(guid)
@@ -225,27 +219,53 @@ function addon:PostNotification(text, frameNum)
     if FCF_StartAlertFlash then FCF_StartAlertFlash(target) end
 end
 
+-- One chat event can pass through multiple subscribed chat frames.
+local recent, order, cursor = {}, {}, 1
+local function RememberLine(key)
+    if not key then return end
+    local old = order[cursor]
+    if old then recent[old] = nil end
+    order[cursor], recent[key] = key, true
+    cursor = cursor % 128 + 1
+end
+
 local cleanupAt = 0
-local function SearchMessage(event, msg, author, language, channel, _, _, _, _, _, _, _, guid)
+local function SearchMessage(event, msg, author, language, channel, _, _, _, _, _, _, lineID, guid)
     local cfg = CChatNotifier_settings
     if not cfg.isActive or secret(msg) or secret(author) or type(msg) ~= "string"
         or type(author) ~= "string" then return end
-    local short = author:match("^[^-]+") or author
-    if short == UnitName("player") then return end
+    local lineKey
+    if not secret(lineID) and type(lineID) == "number" and lineID > 0 then
+        lineKey = event .. ":" .. lineID
+        if recent[lineKey] then return end
+    end
+    guid = ReadGUID(guid)
+    local short = DisplayName(author)
+    local ownGUID = unlimited and guid and UnitGUID and ReadGUID(UnitGUID("player"))
+    if ownGUID then
+        if guid == ownGUID then return end
+    else
+        local me = UnitName("player")
+        if not secret(me) and short == me then return end
+    end
     local ignored = GlobalIgnoreDB and GlobalIgnoreDB.ignoreList
     if type(ignored) == "table" then
         for _, value in pairs(ignored) do
-            if value == author then return end
+            if not secret(value) and value == author then return end
         end
     end
     local now = GetTime()
     if now >= cleanupAt then
-        for player, time in pairs(lastSeen) do
-            if now - time >= cfg.antiSpamWindow then lastSeen[player] = nil end
+        for player, entry in pairs(lastSeen) do
+            if now - entry.time >= cfg.antiSpamWindow then lastSeen[player] = nil end
         end
         cleanupAt = now + 60
     end
-    if lastSeen[short] and now - lastSeen[short] < cfg.antiSpamWindow then return end
+    -- Keep the full-name index usable when a later event lacks a readable GUID.
+    local guidKey = unlimited and guid and ("guid:" .. guid)
+    local previous = guidKey and lastSeen[guidKey] or lastSeen[short]
+    if previous and (not guidKey or not previous.guidKey or previous.guidKey == guidKey)
+        and now - previous.time < cfg.antiSpamWindow then return end
 
     local rules = Rules()
     if #rules.groups == 0 then return end
@@ -257,8 +277,10 @@ local function SearchMessage(event, msg, author, language, channel, _, _, _, _, 
         local hits = MatchGroup(group, text, ranges)
         if hits then
             local source = event == "CHAT_MSG_CHANNEL" and ShortChannel(channel) or L["VICINITY"]
-            if secret(guid) then guid = nil end
-            lastSeen[short] = now
+            RememberLine(lineKey)
+            local entry = {time = now, guidKey = guidKey}
+            lastSeen[short] = entry
+            if guidKey then lastSeen[guidKey] = entry end
             addon:PostNotification(addon:FormNotifyMsg(group.word, source, author, msg,
                 hits[1][1], hits[1][2], guid, hits), cfg.chatFrame)
             return

@@ -1,4 +1,7 @@
 -- Run from the addon directory with Lua 5.1.
+local interface = tonumber(arg[1]) or 16001
+function GetBuildInfo() return nil,nil,nil,interface end
+local previews = 0
 local function noop() end
 local function widget()
     return setmetatable({Text={}, scripts={}, events={}}, {__index=function(_,k)
@@ -6,7 +9,12 @@ local function widget()
         if k == "SetScript" then return function(self,key,v) self.scripts[key]=v end end
         if k == "RegisterEvent" then return function(self,e) self.events[e]=true end end
         if k == "UnregisterEvent" then return function(self,e) self.events[e]=nil end end
+        if k == "SetText" then return function(self,text)
+            self.value=text
+            if type(text)=="string" and (text:find("|Hplayer:",1,true) or text=="custom mankrik") then previews=previews+1 end
+        end end
         if k == "GetName" then return function() return "CCNSettingsWindow" end end
+        if k=="GetText" then return function(self) return self.value or "" end end
         if k:match("^Get") then return function() return 20 end end
         return noop
     end})
@@ -36,7 +44,7 @@ ChatFrame1 = {AddMessage=function(_,s) assert(not output) output=s end}
 function PlaySound(id) audio=id end
 function PlaySoundFile(path) audio=path end
 local event = "CHAT_MSG_CHANNEL"
-local addon = {MainUI_UpdateList=noop, MainUI_OpenList=noop, MinimapButtonUpdate=noop}
+local addon = {MainUI_UpdateList=noop, MainUI_OpenList=noop, MinimapButtonUpdate=noop, MinimapButtonSnap=noop}
 local main
 for line in io.lines("CChatNotifier.toc") do
     local file = line:match("^([^#%s]+%.lua)")
@@ -48,11 +56,45 @@ for line in io.lines("CChatNotifier.toc") do
         end
     end
 end
+local delayed={}
+C_Timer={After=function(_,fn) delayed[#delayed+1]=fn end}
+Minimap=widget()
+CChatNotifierMMIcon=widget()
+CChatNotifierMMIcon.icon=widget()
+CChatNotifierMMIcon.overlay=widget()
+assert(loadfile("UI/minimapButton.lua"))("CChatNotifier",addon)
+local positioned=false
+CChatNotifierMMIcon.SetPoint=function() positioned=true end
+CChatNotifierMMIcon.GetCenter=noop
+Minimap.GetCenter=noop
+addon:MinimapButtonSnap()
+assert(not positioned)
+CChatNotifierMMIcon.GetCenter=function() return 10,20 end
+addon:MinimapButtonSnap()
+assert(not positioned)
+Minimap.GetCenter=function() return 15,15 end
+addon:MinimapButtonSnap()
+assert(positioned)
 local cfg = {firstStart=false, version="1.1", outputFormat="<ff66ff>[{T}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}"}
 CChatNotifier_settings = cfg
 local dispatch = main.scripts.OnEvent
 dispatch(main,"ADDON_LOADED","CChatNotifier")
-assert(cfg.version=="1.2" and cfg.outputFormat:find("{S}"))
+assert(cfg.sendercolor=="|cFFff66ff", "sender color")
+assert(previews>0, "initial preview")
+assert(cfg.version=="1.2.1" and cfg.outputFormat:find("{S}"))
+local builder=addon:GetSettingsBuilder()
+local options={[1]="One",[2]="Two",[10]="Ten"}
+local button=builder:MakeDropdown("chatFrame","Frame","Tip",100,function() return options end,138)
+assert(button.scripts.OnEnter and button.scripts.OnLeave)
+button.scripts.OnClick(button)
+assert(cfg.chatFrame==2)
+button.scripts.OnClick(button)
+assert(cfg.chatFrame==10)
+options[10]="Updated"
+for _,fn in ipairs(delayed) do fn() end
+assert(button.value=="Updated")
+builder:default()
+assert(button.value=="One")
 SlashCmdList.CCNCFG()
 addon:GetSettingsBuilder():refresh()
 dispatch(main,"PLAYER_LOGIN")
@@ -76,6 +118,8 @@ addon:ToggleEntry("-代练")
 assert(send("自强血色代练"))
 addon:ClearList()
 addon:AddToList("[,123,abc,血色")
+assert(not send("|A:abc:16:16|a"))
+assert(send("|A:abc:16:16|a AbC"))
 assert(not send("|Hitem:123|h[装备]|h |T123|t |cff123456内容|r"))
 assert(send("|Hitem:123|h[装备]|h 123"))
 for raw, short in pairs({
@@ -120,7 +164,9 @@ UIDropDownMenu_SetWidth, UIDropDownMenu_SetText, UIDropDownMenu_Initialize = noo
 UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton = widget, noop
 Settings={RegisterCanvasLayoutCategory=function() return {GetID=function() return 42 end} end,
     RegisterAddOnCategory=noop, OpenToCategory=noop}
+previews=0
 addon:SetupSettings()
+assert(previews>0, "native initial preview")
 assert(addon:GetSettingsBuilder().categoryID==42)
 assert(send("AbC")=="custom AbC")
 addon:ClearList()
@@ -145,4 +191,66 @@ function GetPlayerInfoByGUID(guid) assert(guid=="GUID") return "Mage","MAGE" end
 filters.CHAT_MSG_YELL(nil,"CHAT_MSG_YELL","abc def","Mage",nil,nil,nil,nil,nil,nil,nil,nil,1,"GUID")
 assert(output:find("|cff123456",1,true))
 
-print("PASS: TOC syntax, settings, channels, filters, matching, sound and migration")
+local function line(who,id,guid)
+    output=nil
+    filters[event]({},event,"abc def",who,nil,"1. 大脚世界频道85",nil,nil,nil,nil,nil,nil,id,guid)
+    return output
+end
+cfg.outputFormat=addon:GetLocalization().CHAT_NOTIFY_FORMAT
+addon:RefreshColors()
+cfg.antiSpamWindow=0
+local a,b,c="星辰 风语","星辰 月影","晨曦 风语"
+function UnitName() return a end
+function UnitGUID() return "Self" end
+function GetPlayerInfoByGUID() return "Mage","MAGE" end
+assert(not line(a,10,"Self") and not line(a,10,secretValue))
+if interface == 50502 then
+    assert(not line(a.."-Realm",11,"Other"))
+    local old=line(b.."-Realm",12,"Self")
+    assert(old:find("|Hplayer:"..b.."-Realm|h"..b.."|h",1,true))
+    assert(not line(b.."-Realm",12,"Self"))
+    print("PASS: 50502 legacy names, settings and filters")
+    return
+end
+assert(not line("Alias",11,"Self"))
+local msg=line(b,12,"B")
+assert(msg:find("|Hplayer:"..b.."|h"..b.."|h|cFFff66ff]:",1,true))
+assert(not line(b,12,"B") and line(b,13,"B"))
+for i=101,228 do assert(line(b,i,"B")) end
+assert(line(b,12,"B"),"old IDs must expire")
+assert(line(b,0) and line(b,0) and line(b,secretValue,secretValue))
+GlobalIgnoreDB.ignoreList={b,"晨曦"}
+assert(not line(b,14,"B") and line(c,15,"C"))
+GlobalIgnoreDB.ignoreList={}
+cfg.antiSpamWindow=45
+now=now+50
+assert(line(b,16,"B") and line(c,17,"C"))
+assert(not line(b,18,secretValue) and not line(c,19))
+assert(not line("Alias",20,"B"))
+now=now+50
+assert(line(c,21) and not line(c,22,"C"))
+for _,case in ipairs({{"{P}","|r"},{"<112233>x<>[{P}]","|r"},
+    {"<<112233>><abcdef>x<>[{P}]","|cFF112233"}}) do
+    cfg.outputFormat=case[1]
+    addon:RefreshColors()
+    assert(cfg.sendercolor==case[2])
+end
+for _,lang in ipairs({"enUS","deDE","zhCN"}) do
+    function GetLocale() return lang end
+    local temp={}
+    assert(loadfile("i18n/loc.lua"))("CChatNotifier",temp)
+    for _,file in ipairs({"enUS","deDE","zhCN"}) do
+        assert(loadfile("i18n/"..file..".lua"))("CChatNotifier",temp)
+    end
+    for file in io.lines("CChatNotifier.toc") do
+        file=file:match("^([^#%s]+%.lua)")
+        if file and not file:find("^i18n/") then
+            for row in io.lines(file) do
+                for key in row:gmatch('L%["(.-)"%]') do
+                    assert(rawget(temp:GetLocalization(),key),lang.." "..key)
+                end
+            end
+        end
+    end
+end
+print("PASS: settings, locales, colors, channels, dual names, dedup, matching, sound and migration")

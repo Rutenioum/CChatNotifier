@@ -57,3 +57,10 @@ L["UI_RMALL_REMOVE"] = "Löschen";
 L["UI_CANCEL"] = "Abbrechen";
 
 L["UI_MMB_OPEN"] = "Öffne " .. _addonName;
+
+L["Sender Class Color"] = "Klassenfarbe";
+L["Set if color the sender's name by class"] = "Namen in Klassenfarbe anzeigen.";
+L["Antispam Window"] = "Sperrzeit";
+L["Set the time window for blocking spam message.(seconds)"] = "Sekunden zwischen Meldungen desselben Spielers.";
+L["UI_EDITFORM_TITLE"] = "Suchbegriffe bearbeiten";
+L["UI_EDITFORM_CONFIRM_BUTTON"] = "Übernehmen";

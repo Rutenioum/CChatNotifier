@@ -37,6 +37,7 @@ local function OnDefault(self)
     for k, v in pairs(defaults) do
         svTable[k] = v;
     end
+    OnRefresh(self)
     if AfterSetCallback then AfterSetCallback() end
 end
 
@@ -211,7 +212,7 @@ local function SetTooltip(element, tooltip)
         GameTooltip:SetText(tooltip, 1, 0.9, 0.9, 1, true);
     end);
 
-    element:SetScript("OnLeave", GameTooltip_Hide);
+    element:SetScript("OnLeave", function() GameTooltip:Hide() end);
 end
 
 local function AddTooltip(element, text)
@@ -220,7 +221,7 @@ local function AddTooltip(element, text)
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
         GameTooltip:SetText(text, 1, 0.9, 0.9, 1, true)
     end)
-    element:SetScript("OnLeave", GameTooltip_Hide)
+    element:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 --- Checkbox OnClick handler
@@ -522,7 +523,10 @@ function settings:MakeDropdown(settingName, labelText, tooltipText, width, func,
             local options, keys = func(), {}
             for k in pairs(options) do keys[#keys+1] = k end
             if #keys == 0 then return end
-            table.sort(keys, function(x,y) return tostring(x) < tostring(y) end)
+            table.sort(keys, function(x,y)
+                if type(x) ~= type(y) then return type(x) == "number" end
+                return x < y
+            end)
             local index = 1
             for i,k in ipairs(keys) do
                 if svTable[settingName] == k then index = i % #keys + 1 end
@@ -533,7 +537,11 @@ function settings:MakeDropdown(settingName, labelText, tooltipText, width, func,
         end)
         row:AddElement(label, label:GetWidth() + 184)
         inputs[settingName] = button
+        if tooltipText then SetTooltip(button, tooltipText) end
         button:RefreshState()
+        if C_Timer and C_Timer.After then
+            C_Timer.After(3, function() button:RefreshState() end)
+        end
         return button
     end
     local dropDown = CreateFrame("Frame", nil, row, "UIDropDownMenuTemplate");
