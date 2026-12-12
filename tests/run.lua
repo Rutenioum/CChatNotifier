@@ -229,47 +229,32 @@ local function chooseLanguage(code)
     end
     error(code)
 end
-local overlay=root.overlay
-chooseLanguage("enUS")
-assert(overlay:IsShown())
-overlay.cancel.scripts.OnClick(overlay.cancel)
+local originalPrint,notice=print
+print=function(msg) notice=msg end
+local function checkLanguage(code,target)
+    notice=nil
+    chooseLanguage(code)
+    assert(not root.overlay:IsShown())
+    if target then
+        assert(notice=="ChatBeacon  "..A.locales[target].manualReload)
+    else
+        assert(not notice)
+    end
+end
+checkLanguage("enUS","enUS")
 A:LoadDB()
 assert(A.locale=="enUS")
 local savedFormat=cfg.outputFormat
 cfg.outputFormat="custom {P}"
-chooseLanguage("zhCN")
-overlay.cancel.scripts.OnClick(overlay.cancel)
-local calls=0
-local function reload() calls=calls+1 end
-C_UI={Reload=reload}
-chooseLanguage("zhCN")
-assert(overlay:IsShown())
-overlay.ok.scripts.OnClick(overlay.ok)
-assert(calls==1)
-C_UI=nil
-ReloadUI=reload
-chooseLanguage("auto")
-overlay.ok.scripts.OnClick(overlay.ok)
-assert(calls==2)
-C_UI={Reload=function() error("blocked") end}
-chooseLanguage("zhCN")
-overlay.ok.scripts.OnClick(overlay.ok)
-assert(calls==3)
-ReloadUI=nil
-local originalPrint,notice=print
-print=function(msg) notice=msg end
-for i=1,2 do
-    notice=nil
-    chooseLanguage("zhCN")
-    overlay.ok.scripts.OnClick(overlay.ok)
-    assert(notice and notice:find("/reload",1,true))
-    C_UI=nil
-end
-print=originalPrint
+checkLanguage("zhTW","zhTW")
+checkLanguage("deDE","deDE")
+checkLanguage("auto","zhCN")
+checkLanguage("zhCN","zhCN")
+checkLanguage("zhCN","zhCN")
 A:LoadDB()
 assert(A.locale=="zhCN" and cfg.outputFormat=="custom {P}")
-chooseLanguage("auto")
-assert(not overlay:IsShown())
+checkLanguage("auto")
+print=originalPrint
 cfg.outputFormat=savedFormat
 A:LoadDB()
 local interval=root.pages.general.seconds

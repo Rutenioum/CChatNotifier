@@ -1,5 +1,10 @@
 # ChatBeacon
 
+## 2.1.3 · 2026-12-13
+
+- 切换语言后，聊天框以目标语言提示输入 /reload 应用设置。
+- After changing languages, follow the chat prompt in the selected language and type /reload.
+
 ## 2.1.2 · 2026-12-13
 
 - 语言切换兼容两种重载接口，支持稍后重试和手动重载提示。

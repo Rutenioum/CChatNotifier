@@ -25,10 +25,11 @@ function A:Selection(key)
     return tostring(value).." → "..self.target
 end
 
-function A:LanguagePending()
+function A:LanguageNotice()
     local code=self.cfg.language
     if code=="auto" then code=GetLocale() end
-    return (self.locales[code] and code or "enUS")~=self.locale
+    if not self.locales[code] then code="enUS" end
+    if code~=self.locale then return self.locales[code].manualReload end
 end
 
 function A:ApplyChoice(key,value)

@@ -4,7 +4,7 @@
 ## Title-zhTW: ChatBeacon 聊天信標
 ## Title-deDE: ChatBeacon - Stichwortmeldungen
 ## Author: Rutenioum
-## Version: 2.1.2
+## Version: 2.1.3
 ## Notes: Watch chat for keywords and get highlighted alerts.
 ## Notes-zhCN: 监听聊天关键词，高亮匹配内容并播放提示音。
 ## Notes-zhTW: 監聽聊天關鍵字，醒目提示符合的內容並播放提示音。
