@@ -25,6 +25,12 @@ function A:Selection(key)
     return tostring(value).." → "..self.target
 end
 
+function A:LanguagePending()
+    local code=self.cfg.language
+    if code=="auto" then code=GetLocale() end
+    return (self.locales[code] and code or "enUS")~=self.locale
+end
+
 function A:ApplyChoice(key,value)
     for _,pair in ipairs(self:Choices(key)) do
         if pair[1]==value then

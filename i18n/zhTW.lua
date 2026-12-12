@@ -4,6 +4,7 @@ A.locales.zhTW = {
     title="聊天信標",
     auto="跟隨用戶端",
     language="介面語言",
+    manualReload="請在聊天框輸入 /reload 套用語言設定。",
     reload="重新載入介面以套用新語言？",
     now="立即重載",
     later="稍後",

@@ -289,6 +289,18 @@ local function setEscapeTarget(name)
     end
     table.insert(UISpecialFrames,name)
 end
+local function reloadLanguage()
+    local modern=C_UI and C_UI.Reload
+    local function attempt(fn)
+        if type(fn)~="function" then return false end
+        local ok,result=pcall(fn)
+        return ok and result~=false
+    end
+    if attempt(modern) then return end
+    if ReloadUI~=modern and attempt(ReloadUI) then return end
+    print("ChatBeacon  "..L.manualReload)
+end
+
 local function buildOverlay(root)
     local shade=CreateFrame("Frame","ChatBeaconOverlay",root)
     shade:Hide()
@@ -321,9 +333,9 @@ local function buildOverlay(root)
         row:SetScript("OnClick",function(self)
             local key=shade.key
             shade:Hide()
-            local changed=A:ApplyChoice(key,self.value)
-            if key=="language" and changed then
-                root:confirm(L.language,L.reload,L.now,ReloadUI,false,L.later)
+            A:ApplyChoice(key,self.value)
+            if key=="language" and A:LanguagePending() then
+                root:confirm(L.language,L.reload,L.now,reloadLanguage,false,L.later)
             end
         end)
     end,L.noResults)

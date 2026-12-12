@@ -4,6 +4,7 @@ A.locales.deDE = {
     title="ChatBeacon",
     auto="Spielsprache",
     language="Sprache",
+    manualReload="Gib /reload im Chat ein, um die Sprache zu übernehmen.",
     reload="Sprache durch Neuladen übernehmen?",
     now="Neu laden",
     later="Später",

@@ -217,6 +217,61 @@ for _,key in ipairs({"overview","general","notify","help"}) do
 end
 SlashCmdList.CHATBEACONCFG()
 assert(root.selected=="general")
+assert(A.locale=="zhCN")
+local function chooseLanguage(code)
+    root:choose("language")
+    for _,row in ipairs(frames) do
+        if row.value==code then
+            row.scripts.OnClick(row)
+            assert(cfg.language==code)
+            return
+        end
+    end
+    error(code)
+end
+local overlay=root.overlay
+chooseLanguage("enUS")
+assert(overlay:IsShown())
+overlay.cancel.scripts.OnClick(overlay.cancel)
+A:LoadDB()
+assert(A.locale=="enUS")
+local savedFormat=cfg.outputFormat
+cfg.outputFormat="custom {P}"
+chooseLanguage("zhCN")
+overlay.cancel.scripts.OnClick(overlay.cancel)
+local calls=0
+local function reload() calls=calls+1 end
+C_UI={Reload=reload}
+chooseLanguage("zhCN")
+assert(overlay:IsShown())
+overlay.ok.scripts.OnClick(overlay.ok)
+assert(calls==1)
+C_UI=nil
+ReloadUI=reload
+chooseLanguage("auto")
+overlay.ok.scripts.OnClick(overlay.ok)
+assert(calls==2)
+C_UI={Reload=function() error("blocked") end}
+chooseLanguage("zhCN")
+overlay.ok.scripts.OnClick(overlay.ok)
+assert(calls==3)
+ReloadUI=nil
+local originalPrint,notice=print
+print=function(msg) notice=msg end
+for i=1,2 do
+    notice=nil
+    chooseLanguage("zhCN")
+    overlay.ok.scripts.OnClick(overlay.ok)
+    assert(notice and notice:find("/reload",1,true))
+    C_UI=nil
+end
+print=originalPrint
+A:LoadDB()
+assert(A.locale=="zhCN" and cfg.outputFormat=="custom {P}")
+chooseLanguage("auto")
+assert(not overlay:IsShown())
+cfg.outputFormat=savedFormat
+A:LoadDB()
 local interval=root.pages.general.seconds
 interval:SetText("999")
 interval.scripts.OnEnterPressed(interval)

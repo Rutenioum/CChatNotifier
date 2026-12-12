@@ -4,6 +4,7 @@ A.locales.zhCN = {
     title="聊天信标",
     auto="跟随客户端",
     language="界面语言",
+    manualReload="请在聊天框输入 /reload 应用语言设置。",
     reload="重载界面以应用新语言？",
     now="立即重载",
     later="稍后",

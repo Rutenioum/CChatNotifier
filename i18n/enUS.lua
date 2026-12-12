@@ -4,6 +4,7 @@ A.locales.enUS = {
     title="ChatBeacon",
     auto="Client language",
     language="Language",
+    manualReload="Type /reload in chat to apply the language change.",
     reload="Reload the UI to apply the language?",
     now="Reload",
     later="Later",

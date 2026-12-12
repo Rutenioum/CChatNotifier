@@ -1,5 +1,10 @@
 # ChatBeacon
 
+## 2.1.2 · 2026-12-13
+
+- 语言切换兼容两种重载接口，支持稍后重试和手动重载提示。
+- Language changes support both reload APIs, retry and manual reload guidance.
+
 ## 2.1.1 · 2026-12-13
 
 - 修复无限服悬停提示报错。命令提示集中在侧栏，防刷屏间隔使用单行数字输入。
