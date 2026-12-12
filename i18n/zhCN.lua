@@ -15,6 +15,11 @@ L["CHAT_NOTIFY_FOUND_SAYYELL"] = "找到 |cFF00FF00%s|r! |cFFFF66FF|H玩家:%s|h
 L["CHAT_NOTIFY_FOUND_CHANNEL"] = "找到 |cFF00FF00%s|r! |cFFFF66FF|H玩家:%s|h[%s]|h|r in %s: %s";
 
 L["CHAT_NOTIFY_FORMAT"] = "<ff66ff>[{T}] [{S}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
+L["LEGACY_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] 找到 <00ff00>{K}<>！[{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
+L["PREVIEW_PLAYER"] = "星辰 风语";
+L["PREVIEW_CHANNEL"] = "大脚";
+L["PREVIEW_KEYWORD"] = "血色";
+L["PREVIEW_MESSAGE"] = "血色自强来个奶";
 L["ERR_NOTIFY_FORMAT_MISSING"] = "通知格式没有设置,请到设置界面建立一个通知格式,或重置默认格式.";
 
 L["SOUND_NO_SOUND"] = "- 无声 -";

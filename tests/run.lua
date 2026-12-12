@@ -11,7 +11,7 @@ local function widget()
         if k == "UnregisterEvent" then return function(self,e) self.events[e]=nil end end
         if k == "SetText" then return function(self,text)
             self.value=text
-            if type(text)=="string" and (text:find("|Hplayer:",1,true) or text=="custom mankrik") then previews=previews+1 end
+            if type(text)=="string" and (text:find("|Hplayer:",1,true) or text=="custom 血色") then previews=previews+1 end
         end end
         if k == "GetName" then return function() return "CCNSettingsWindow" end end
         if k=="GetText" then return function(self) return self.value or "" end end
@@ -96,7 +96,22 @@ local dispatch = main.scripts.OnEvent
 dispatch(main,"ADDON_LOADED","CChatNotifier")
 assert(cfg.sendercolor=="|cFFff66ff", "sender color")
 assert(previews>0, "initial preview")
-assert(cfg.version=="1.2.2" and cfg.outputFormat:find("{S}"))
+local function testNotification()
+    for _,button in ipairs(frames) do
+        if button.value=="测试通知" then
+            output=nil
+            button.scripts.OnClick(button)
+            assert(output:find("|Hplayer:星辰 风语|h星辰 风语|h",1,true), "dual-name preview")
+            assert(output:find("[大脚]",1,true) and output:find("|cFF00ff00血色|cFFffffaa自强来个奶",1,true))
+            assert(not output:find("!",1,true) and not output:find("！",1,true))
+            output=nil
+            return
+        end
+    end
+    error("test notification button missing")
+end
+testNotification()
+assert(cfg.version=="1.2.3" and cfg.outputFormat:find("{S}"))
 assert(listReady)
 local function checkSlider(initial)
     assert(slider.direction=="HORIZONTAL" and rawget(slider,"thumb"))
@@ -274,6 +289,23 @@ for _,lang in ipairs({"enUS","deDE","zhCN"}) do
     for _,file in ipairs({"enUS","deDE","zhCN"}) do
         assert(loadfile("i18n/"..file..".lua"))("CChatNotifier",temp)
     end
+    local loc=temp:GetLocalization()
+    local format=loc.CHAT_NOTIFY_FORMAT
+    assert(not format:find("!",1,true) and not format:find("！",1,true))
+    assert(loc.PREVIEW_PLAYER:match("^%S+ %S+$"))
+    assert(loc.PREVIEW_MESSAGE:find(loc.PREVIEW_KEYWORD,1,true))
+    local previous=loc.LEGACY_NOTIFY_FORMAT
+    assert(previous:find("!",1,true) or previous:find("！",1,true))
+    local saved=CChatNotifier_settings
+    temp.GetSettingsBuilder=addon.GetSettingsBuilder
+    temp.FormNotifyMsg=addon.FormNotifyMsg
+    assert(loadfile("settings.lua"))("CChatNotifier",temp)
+    for _,suffix in ipairs({""," custom!"}) do
+        CChatNotifier_settings={version="1.2.2",outputFormat=previous..suffix}
+        temp:SetupSettings()
+        assert(CChatNotifier_settings.outputFormat==(suffix=="" and format or previous..suffix))
+    end
+    CChatNotifier_settings=saved
     for file in io.lines("CChatNotifier.toc") do
         file=file:match("^([^#%s]+%.lua)")
         if file and not file:find("^i18n/") then

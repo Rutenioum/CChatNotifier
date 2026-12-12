@@ -9,7 +9,7 @@ local DEFAULTSETTINGS = {
     ["showMinimapButton"] = true,
     ["snapToMinimap"] = true,
     ["outputFormat"] = L["CHAT_NOTIFY_FORMAT"], -- fill from localization
-    ["version"] = "1.2.2",
+    ["version"] = "1.2.3",
     ["antiSpamWindow"] = 45,
     ["classColor"] = true,
 };
@@ -71,7 +71,9 @@ function _addon:SetupSettings()
         if cfg[k] == nil then cfg[k] = v end
     end
     local oldDefault = "<ff66ff>[{T}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}"
-    if cfg.outputFormat == "" or (GetLocale() == "zhCN" and (not previousVersion or previousVersion == "1.1")
+    local migrateLegacy = previousVersion ~= DEFAULTSETTINGS.version
+        and cfg.outputFormat == L["LEGACY_NOTIFY_FORMAT"]
+    if cfg.outputFormat == "" or migrateLegacy or (GetLocale() == "zhCN" and (not previousVersion or previousVersion == "1.1")
         and cfg.outputFormat == oldDefault) then
         cfg.outputFormat = L["CHAT_NOTIFY_FORMAT"]
     end
@@ -123,8 +125,10 @@ function _addon:SetupSettings()
         local original = cfg.outputFormat
         cfg.outputFormat = formatEdit:GetText()
         _addon:RefreshColors()
-        local text = _addon:FormNotifyMsg("mankrik", "GEN", UnitName("player") or "Player",
-            "LFM mankriks wife exploration team!", 5, 11)
+        local keyword, message = L["PREVIEW_KEYWORD"], L["PREVIEW_MESSAGE"]
+        local first, last = message:find(keyword, 1, true)
+        local text = _addon:FormNotifyMsg(keyword, L["PREVIEW_CHANNEL"], L["PREVIEW_PLAYER"],
+            message, first, last)
         cfg.outputFormat = original
         _addon:RefreshColors()
         return text

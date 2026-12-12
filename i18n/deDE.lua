@@ -7,7 +7,12 @@ L["FIRST_START_MSG"] = "|cFF00FF00" .. _addonName .. "|r|cFFffb178: Listen-UI ka
 L["CHAT_NOTIFY_FOUND_SAYYELL"] = "Begriff |cFF00FF00%s|r gefunden! |cFFFF66FF|Hplayer:%s|h[%s]|h|r: %s";
 L["CHAT_NOTIFY_FOUND_CHANNEL"] = "Begriff |cFF00FF00%s|r gefunden! |cFFFF66FF|Hplayer:%s|h[%s]|h|r in %s: %s";
 
-L["CHAT_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] <00ff00>{K}<> gefunden! [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
+L["CHAT_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] <00ff00>{K}<> gefunden [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
+L["LEGACY_NOTIFY_FORMAT"] = "<<ccaaaa>>[{T}] <00ff00>{K}<> gefunden! [{S}]<ff66ff>[{P}]<>: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
+L["PREVIEW_PLAYER"] = "Elara Morgenstern";
+L["PREVIEW_CHANNEL"] = "LFG";
+L["PREVIEW_KEYWORD"] = "Kloster";
+L["PREVIEW_MESSAGE"] = "Suchen Heiler für das Kloster";
 L["ERR_NOTIFY_FORMAT_MISSING"] = "Kein Format festgelegt, gehe in die Einstellungen um eines zu erstellen, oder auf den Standardwert zurückzusetzen.";
 
 L["SOUND_NO_SOUND"] = "- Kein Ton -";
