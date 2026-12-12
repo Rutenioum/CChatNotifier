@@ -1,5 +1,13 @@
 # ChatBeacon
 
+## 2.1.0 · 2026-12-13
+
+- 独立暗色窗口统一概览、关键词、常规、通知和帮助，支持标题栏拖动和 Esc。系统插件菜单提供启动按钮。
+- 关键词页新增搜索、分类计数、虚拟滚动和窗内确认。保留账号配置与规则。
+- /cb 进入关键词，/cbcfg 进入常规，/cb notify 进入通知。小地图图标切换窗口。
+
+Standalone settings with five pages, searchable rules, virtual scrolling and in-window confirmations. Existing account settings are preserved.
+
 ## 2.0.0 · 2026-12-13
 
 - 全账号共享规则、通知、语言和窗口设置。独立的 ChatBeaconDB 从默认配置开始。

@@ -1,6 +1,6 @@
 local _, A=...
 local L=A.L
-A.commands="/cb   /cb config   /cb options   /cbcfg   /cb help\n/cb add ".."…   /cb on   /cb off   /cb test   /cb status   /cb frames"
+A.commands="/cb   /cb rules   /cb overview   /cb general   /cb notify   /cbcfg   /cb help\n/cb add ".."…   /cb on   /cb off   /cb test   /cb status   /cb frames"
 
 function A:State()
     if not self.cfg.enabled then return L.off end
@@ -28,8 +28,9 @@ end
 local function handle(input)
     local cmd,arg=strtrim(input or ""):match("^(%S*)%s*(.*)$")
     cmd=cmd:lower()
-    if cmd=="" then A:OpenList()
-    elseif cmd=="config" or cmd=="options" then A:OpenSettings("general")
+    if cmd=="" or cmd=="rules" then A:ShowUI("rules")
+    elseif cmd=="general" or cmd=="notify" or cmd=="overview" then A:ShowUI(cmd)
+    elseif cmd=="config" or cmd=="options" then A:ShowUI("general")
     elseif cmd=="add" then
         local ok,err=A:SaveRule(arg)
         print("ChatBeacon · "..(ok and L.added.." "..arg or L[err]))
@@ -42,7 +43,7 @@ local function handle(input)
         A:RefreshFrames()
         print(L.chatFrame.."  "..A.cfg.chatFrame.." → "..A.target)
         for _,item in ipairs(A.frames) do print((item[1]==A.target and "* " or "  ")..item[2]) end
-    else A:OpenSettings("help") end
+    else A:ShowUI("help") end
 end
 
 local function bind(used,key,commands,fn)

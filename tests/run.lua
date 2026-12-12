@@ -8,7 +8,7 @@ local function widget()
     return setmetatable({scripts={},events={},shown=true},{__index=methods})
 end
 for name in string.gmatch([[
-SetPoint SetAllPoints SetColorTexture SetFontObject SetTextInsets SetAutoFocus SetMaxLetters
+SetJustifyV SetTextColor SetPoint SetAllPoints SetColorTexture SetFontObject SetTextInsets SetAutoFocus SetMaxLetters
 SetNumeric SetCursorPosition SetWidth SetHeight SetWordWrap SetJustifyH SetSpacing SetEnabled
 SetResizable SetResizeBounds SetFrameLevel SetFrameStrata SetClampedToScreen EnableMouse SetMovable
 RegisterForDrag RegisterForClicks SetHighlightTexture SetTexture SetTexCoord SetDesaturated
@@ -21,6 +21,8 @@ function methods:GetCenter() return 80,50 end
 function methods:SetScript(k,fn) self.scripts[k]=fn end
 function methods:RegisterEvent(k) self.events[k]=true end
 function methods:UnregisterEvent(k) self.events[k]=nil end
+function methods:GetStringWidth() return 106 end
+function methods:GetFrameLevel() return 1 end
 function methods:GetName() return self.name end
 function methods:GetText() return self.text or "" end
 function methods:SetText(t)
@@ -43,7 +45,7 @@ function methods:SetShown(v) if v then self:Show() else self:Hide() end end
 methods.CreateTexture=widget
 methods.CreateFontString=widget
 function CreateFrame(kind,name,parent,template)
-    assert(not template or template=="UIPanelButtonTemplate" or template=="UIPanelCloseButton",template)
+    assert(not template, template)
     local f=widget()
     f.name,f.kind=name,kind
     if name then _G[name]=f end
@@ -74,12 +76,30 @@ local function installFilters()
 end
 if interface==16001 then
     installFilters()
-    local canvas
+    SettingsPanel=widget()
     Settings={
-        RegisterCanvasLayoutCategory=function(f) canvas=f;return {GetID=function() return 17 end} end,
+        RegisterCanvasLayoutCategory=function(f) return {GetID=function() return 17 end} end,
         RegisterAddOnCategory=noop,
-        OpenToCategory=function(id) assert(id==17);canvas:Show() end,
+        OpenToCategory=function() error("unexpected system settings") end,
     }
+end
+if interface==50502 then
+    InterfaceOptionsFrame=widget()
+    InterfaceOptions_AddCategory=function(panel) assert(panel.name=="ChatBeacon") end
+    methods.SetColorTexture=nil
+end
+local queue={}
+C_Timer={After=function(delay,fn) assert(delay==0.15); queue[#queue+1]=fn end}
+local function flush()
+    for _,fn in ipairs(queue) do fn() end
+    queue={}
+end
+function InCombatLockdown() return true end
+ChatBeaconDB={schemaVersion=1,settings={width=480,height=440,x=12,y=10},rules={}}
+if arg[2]=="none" then Settings=nil; InterfaceOptions_AddCategory=nil end
+if arg[2]=="failure" then
+    Settings={RegisterCanvasLayoutCategory=function() error("mock registration failure") end,
+        RegisterAddOnCategory=noop}
 end
 local function event(name,...)
     for _,f in ipairs(frames) do
@@ -98,35 +118,96 @@ assert(ChatBeaconDB.settings==cfg and cfg.enabled and not A.mode)
 assert(SLASH_CHATBEACON1=="/cb" and not SLASH_CHATBEACON3)
 local command=SlashCmdList.CHATBEACON
 command("")
-assert(A.list:IsShown())
-A.list.submit.scripts.OnClick()
+local root=A.window
+assert(root and root:IsShown() and root.selected=="rules")
+assert(root.w==760 and root.h==540 and #root.flat==5 and #UISpecialFrames==1)
+assert(cfg.width==480 and cfg.x==12 and ChatBeaconDB.schemaVersion==1)
+A.MinimapButton.scripts.OnClick()
+assert(not root:IsShown())
+if arg[2] then
+    assert(A:ShowUI("overview"))
+else
+    A.launcher.scripts.OnClick(A.launcher)
+    assert(not (SettingsPanel or InterfaceOptionsFrame):IsShown() and root.selected=="overview")
+end
+assert(root:IsShown() and #UISpecialFrames==1)
+root.nav.rules.scripts.OnClick()
+assert(root.selected=="rules")
+command("rules")
+local rules=root.pages.rules
+rules.submit.scripts.OnClick(rules.submit)
 assert(not next(A.rules))
-A.list.input:SetText("foo")
-A.list.input.scripts.OnEnterPressed()
+rules.input:SetText("foo")
+rules.input.scripts.OnEnterPressed()
 assert(A.rules.foo and A.mode)
-A.list.input:SetText("FOO")
-A.list.submit.scripts.OnClick()
-assert(A.list.input:GetText()=="FOO")
-A.list.input.scripts.OnEscapePressed()
-assert(A.list.input:GetText()=="")
+rules.input:SetText("FOO")
+rules.submit.scripts.OnClick(rules.submit)
+assert(rules.input:GetText()=="FOO")
+rules.input.scripts.OnEscapePressed(rules.input)
+assert(rules.input:GetText()=="")
 A:RemoveRule("foo")
 assert(not A.mode)
+for i=1,500 do A.rules["item"..i]={enabled=i%2==0} end
+A.rules["-exclude"]={enabled=true}
+A:Changed()
+local list=rules.list
+assert(#list.pool==6 and #list.items==501)
+local created=#frames
+list.scripts.OnMouseWheel(list,-1)
+assert(list.offset==2)
+list:scroll(1000)
+assert(list.offset==495 and #frames==created)
+flush()
+rules.search:SetText("it")
+rules.search:SetText("item50")
+assert(#queue==1)
+flush()
+assert(#list.items==2 and list.offset==0)
+rules.pills.paused.scripts.OnClick(rules.pills.paused)
+assert(#list.items==0)
+rules.search:SetText("")
+flush()
+assert(#list.items==250)
+rules.pills.global.scripts.OnClick(rules.pills.global)
+assert(#list.items==1)
+rules.clear.scripts.OnClick(rules.clear)
+assert(root.overlay:IsShown() and UISpecialFrames[1]=="ChatBeaconOverlay")
+root.overlay.cancel.scripts.OnClick(root.overlay.cancel)
+assert(#A.index.rows==501 and UISpecialFrames[1]=="ChatBeaconWindow")
+rules.clear.scripts.OnClick(rules.clear)
+root.overlay.ok.scripts.OnClick(root.overlay.ok)
+assert(not next(A.rules))
+local renders=0
+local render=root.render
+root.render=function(self) renders=renders+1; render(self) end
+A:QueueUIRefresh()
+A:HideUI()
+flush()
+assert(renders==0)
 for _,key in ipairs({"overview","general","notify","help"}) do
-    A:OpenSettings(key)
-    assert(A.panel.selected==key)
+    command(key)
+    assert(root.selected==key and root.pages[key]:IsShown())
 end
-local interval=A.panel.seconds
+SlashCmdList.CHATBEACONCFG()
+assert(root.selected=="general")
+local interval=root.pages.general.seconds
 interval:SetText("999")
 interval.scripts.OnEnterPressed(interval)
+interval.scripts.OnEditFocusLost(interval)
 assert(cfg.antiSpamWindow==300)
 interval:SetText("45")
 interval.scripts.OnEditFocusLost(interval)
 assert(cfg.antiSpamWindow==45)
-local edit=A.panel.formatBox
+command("notify")
+local edit=root.pages.notify.formatBox
 edit:SetText("{P} {MF}")
 edit.scripts.OnEnterPressed(edit)
 assert(cfg.outputFormat=="{P} {MF}")
-A:SetOption("outputFormat",A.L.defaultFormat)
+A:ApplyFormat()
+root:choose("sound")
+assert(root.overlay:IsShown())
+root.overlay:Hide()
+A:HideUI()
 command("test")
 assert(output:find("星辰 风语",1,true) and output:find("血色",1,true) and audio==3081)
 output=nil

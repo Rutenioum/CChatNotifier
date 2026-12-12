@@ -86,10 +86,11 @@ function A:BuildIndex()
     self.index=index
     for raw,row in pairs(self.rules) do
         local groups,key=parse(raw,self.cfg.matchMode)
-        local best
+        local best,hasGlobal
         if groups then
             index.signatures[key]=raw
             for _,g in ipairs(groups) do
+                if #g.required==0 then hasGlobal=true end
                 if not best or priority(g,best) then best=g end
                 if row.enabled then
                     if #g.required>0 then
@@ -104,6 +105,7 @@ function A:BuildIndex()
             best={word=raw,required={},size=0,invalid=true}
         end
         if row.enabled then index.active=index.active+1 else index.paused=index.paused+1 end
+        best.global=hasGlobal
         table.insert(index.rows,best)
     end
     table.sort(index.groups,priority)

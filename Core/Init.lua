@@ -17,13 +17,13 @@ frame:SetScript("OnEvent",function(self,event,arg)
         A:RefreshFrames()
         A:UpdateListening()
         A:RegisterCommands()
-        A:RegisterSettings()
+        A:InitUI()
         if not A.cfg.welcomed then
             print("ChatBeacon  /cb · /cb help")
             A.cfg.welcomed=true
         end
     elseif A.loggedIn then
         A:RefreshFrames()
-        A:RefreshUI()
+        A:QueueUIRefresh()
     end
 end)
