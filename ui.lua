@@ -228,7 +228,7 @@ local function CreateSlimScrollBar(parent,x,y,height,scroll)
     end
     local function stop(self) self:SetScript("OnUpdate",nil) end
     track:SetScript("OnMouseDown",function(self)
-        if self.maximum==0 then return end
+        if not self.maximum or self.maximum<=0 then return end
         local dy=cursor()-self.top
         self.grab=(dy>=0 and dy<=self.size) and dy or self.size/2
         drag(self)

@@ -115,11 +115,19 @@ for line in io.lines("ChatBeacon.toc") do
     local path=line:match("^([^#%s]+%.lua)")
     if path then assert(loadfile(path))("ChatBeacon",A) end
 end
+-- A saved pattern profile must survive sorting even when all rows are invalid.
+ChatBeaconDB.settings.matchMode="pattern"
+for i=1,5 do ChatBeaconDB.rules["["..i]={enabled=true} end
 event("ADDON_LOADED","ChatBeacon")
+assert(A.index.invalid==5 and #A.index.rows==5 and #A.index.groups==0)
 event("PLAYER_LOGIN")
 local cfg=A.cfg
 assert(ChatBeaconDB.settings==cfg and cfg.enabled and not A.mode)
 assert(SLASH_CHATBEACON1=="/cb" and not SLASH_CHATBEACON3)
+assert(A.MinimapButton and A.rules["[5"])
+A:SetOption("matchMode","literal")
+assert(A.mode and A.index.invalid==0 and #A.index.groups==5)
+A:ClearRules()
 local command=SlashCmdList.CHATBEACON
 command("")
 local root=A.window
@@ -355,6 +363,26 @@ end
 assert(not send("125"))
 A:ClearRules()
 A:SetOption("matchMode","pattern")
+A:SetOption("matchMode","literal")
+for _,raw in ipairs({"[1","[2","[3","[4","[5","100%","(abc","valid","[魔纹布]"}) do
+    assert(A:SaveRule(raw))
+end
+A:SetOption("matchMode","pattern")
+assert(A.index.invalid==7 and #A.index.rows==9 and #A.index.groups==2)
+assert(send("valid"))
+A:SetOption("matchMode","literal")
+assert(A.index.invalid==0 and send("100%"))
+A:ClearRules()
+A:SetOption("matchMode","pattern")
+for _,raw in ipairs({"(abc","((abc)","abc)","100%","x[abc","x%b(","x%fabc","x%f[","yes-(bad","x%1"}) do
+    assert(not A:SaveRule(raw),raw)
+end
+for _,pair in ipairs({{"((abc))","abc"},{"%(abc%)","(abc)"},{"[(]","("},{"[]]","]"},
+    {"%b()","(abc)"},{"%f[%a]abc","abc"},{"100%%","100%"},{"(a)%1","aa"}}) do
+    assert(A:SaveRule(pair[1]),pair[1])
+    assert(send(pair[2]),pair[1])
+    A:ClearRules()
+end
 assert(A:SaveRule("1.5") and send("125"))
 assert(not A:SaveRule("["))
 assert(A:SaveRule("level %d%d") and send("Level 80"))

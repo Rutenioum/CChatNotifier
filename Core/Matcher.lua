@@ -10,6 +10,46 @@ local function fold(s)
     return (s:gsub("%%?.", function(c) return #c==2 and c or c:lower() end))
 end
 
+-- An empty subject may fail before Lua reaches a malformed suffix.
+-- Scan bytes as Lua 5.1 does, skipping escaped bytes and balanced delimiters.
+local function validPattern(s)
+    local stack,closed={},{}
+    local i,count=1,0
+    while i<=#s do
+        local c=s:sub(i,i)
+        if c=="[" then
+            i=i+1
+            if s:sub(i,i)=="^" then i=i+1 end
+            -- The first member may itself be a closing bracket.
+            repeat
+                if i>#s then return false end
+                i=i+(s:sub(i,i)=="%" and 2 or 1)
+            until s:sub(i,i)=="]"
+        elseif c=="%" then
+            i=i+1
+            local code=s:sub(i,i)
+            if code=="" then return false end
+            if code=="b" then
+                i=i+2
+                if i>#s then return false end
+            elseif code=="f" then
+                if s:sub(i+1,i+1)~="[" then return false end
+            elseif code:match("%d") and not closed[tonumber(code)] then
+                return false
+            end
+        elseif c=="(" then
+            count=count+1
+            if count>32 then return false end
+            stack[#stack+1]=count
+        elseif c==")" then
+            if #stack==0 then return false end
+            closed[table.remove(stack)]=true
+        end
+        i=i+1
+    end
+    return #stack==0 and pcall(string.find,"",s)
+end
+
 local function parse(raw, mode)
     if raw=="" or length(raw)>120 then return nil,"badRule" end
     local groups, signature, buffer = {}, {}, {}
@@ -22,7 +62,7 @@ local function parse(raw, mode)
         if s=="" then return false end
         if mode=="pattern" then
             s=fold(s)
-            if not pcall(string.find, "", s) then return false end
+            if not validPattern(s) then return false end
         else
             s=s:lower()
         end
@@ -102,7 +142,7 @@ function A:BuildIndex()
             end
         else
             index.invalid=index.invalid+1
-            best={word=raw,required={},size=0,invalid=true}
+            best={word=raw,required={},size=0,ordinal=0,invalid=true}
         end
         if row.enabled then index.active=index.active+1 else index.paused=index.paused+1 end
         best.global=hasGlobal

@@ -1,5 +1,11 @@
 # ChatBeacon
 
+## 2.1.4 · 2026-12-13
+
+- 修复多条无效规则可能导致登录初始化和模式切换中断的问题。加强 Lua 模式保存校验，保留旧规则供编辑。
+- 加固滚动条初始化检查，统一英文提示标点。
+- Invalid rules no longer interrupt startup or mode changes. Lua patterns are checked before saving.
+
 ## 2.1.3 · 2026-12-13
 
 - 切换语言后，聊天框以目标语言提示输入 /reload 应用设置。
