@@ -68,6 +68,10 @@ function GetChatWindowInfo(i) return i==1 and "" or "Trade",nil,nil,nil,nil,nil,
 NUM_CHAT_WINDOWS=5
 ChatFrame1={AddMessage=function(_,s) assert(not output);output=s end}
 UIParent,Minimap,GameTooltip=widget(),widget(),widget()
+function GameTooltip:SetText(value,...)
+    assert(select("#",...)==0 and type(value)=="string")
+    methods.SetText(self,value)
+end
 UISpecialFrames,SlashCmdList,StaticPopupDialogs={},{},{}
 SLASH_OTHER1="/ccn"
 local function installFilters()
@@ -135,6 +139,22 @@ root.nav.rules.scripts.OnClick()
 assert(root.selected=="rules")
 command("rules")
 local rules=root.pages.rules
+local paused=rules.pills.paused
+for i=1,3 do
+    paused.scripts.OnEnter(paused)
+    assert(not paused.hint)
+    paused.scripts.OnLeave(paused)
+end
+for _,loc in pairs(A.locales) do
+    local count=0
+    for _,key in ipairs({"syntax","exclusions","escape"}) do
+        for line in loc[key]:gmatch("[^\n]+") do
+            assert(line:match("^([^|]+)|(.+)$"))
+            count=count+1
+        end
+    end
+    assert(count==9)
+end
 rules.submit.scripts.OnClick(rules.submit)
 assert(not next(A.rules))
 rules.input:SetText("foo")
@@ -152,6 +172,13 @@ A.rules["-exclude"]={enabled=true}
 A:Changed()
 local list=rules.list
 assert(#list.pool==6 and #list.items==501)
+local first=list.pool[1]
+for i=1,3 do
+    first.scripts.OnEnter(first)
+    assert(GameTooltip:IsShown() and GameTooltip:GetText()==first.key)
+    first.scripts.OnLeave(first)
+    assert(not GameTooltip:IsShown())
+end
 local created=#frames
 list.scripts.OnMouseWheel(list,-1)
 assert(list.offset==2)

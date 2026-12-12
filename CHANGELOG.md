@@ -1,5 +1,12 @@
 # ChatBeacon
 
+## 2.1.1 · 2026-12-13
+
+- 修复无限服悬停提示报错。命令提示集中在侧栏，防刷屏间隔使用单行数字输入。
+- 四语帮助页并排展示语法示例与解释，区分局部和全局排除。
+
+Fixed tooltip errors and simplified settings. Compact examples explain rule syntax and exclusions.
+
 ## 2.1.0 · 2026-12-13
 
 - 独立暗色窗口统一概览、关键词、常规、通知和帮助，支持标题栏拖动和 Esc。系统插件菜单提供启动按钮。

@@ -80,7 +80,7 @@ end
 local function tip(f,text)
     if not GameTooltip or not text then return end
     GameTooltip:SetOwner(f,"ANCHOR_RIGHT")
-    GameTooltip:SetText(text,1,1,1,true)
+    GameTooltip:SetText(text)
     GameTooltip:Show()
 end
 local function untip()
@@ -200,7 +200,7 @@ local function CreateOptionRow(p,y,key,options)
     b:SetScript("OnClick",function(self) if not self.locked then A:ToggleOption(key) end end)
     b:SetScript("OnEnter",function(self)
         self.over=true; self:refresh()
-        tip(self,L[key].."\n"..L[key.."Tip"].."\n"..L.scope)
+        tip(self,L[key].."\n"..L[key.."Tip"])
     end)
     b:SetScript("OnLeave",function(self) self.over=false; self:refresh(); untip() end)
     return b
@@ -393,20 +393,18 @@ local function picker(root,parent,y,key)
 end
 local function overview(root,p)
     local strip=summary(p)
-    local status=card(p,68,216,L.summary)
+    local status=card(p,68,292,L.summary)
     local keys={"enabled","matchMode","antiSpamMode","chatFrame","sound"}
     local values={}
     for i,k in ipairs(keys) do
-        local y=35+(i-1)*36
+        local y=38+(i-1)*42
         label(status,14,y,202,35,L[k],C.muted)
         values[i]=label(status,218,y,328,35,"",C.text,nil,"RIGHT")
         if i>1 then rect(status,14,y,534,1,C.borderDim) end
     end
-    local quick=card(p,296,166,L.commands)
-    label(quick,14,40,534,28,"/cb  ·  /cbcfg  ·  /cb test  ·  /cb status  ·  /cb frames",C.cyan)
-    local errors=label(quick,14,71,534,28,"",C.muted)
-    CreateButton(quick,14,115,260,34,L.rules,function() A:ShowUI("rules") end,"primary")
-    CreateButton(quick,286,115,262,34,L.test,function() A:PostNotification(A:Preview()) end)
+    local errors=label(status,14,249,534,32,"",C.danger)
+    CreateButton(p,0,376,275,38,L.rules,function() A:ShowUI("rules") end,"primary")
+    CreateButton(p,287,376,275,38,L.test,function() A:PostNotification(A:Preview()) end)
     function p:refresh(stats)
         strip:refresh(stats)
         values[1]:SetText(stats.state)
@@ -415,16 +413,16 @@ local function overview(root,p)
             local extra=i==3 and "  ·  "..A:ReadOption("antiSpamWindow").." s" or ""
             values[i]:SetText(A:Selection(keys[i])..extra)
         end
-        errors:SetText(L.invalid.."  "..stats.invalid.."     ·     "..L.scope.."     ·     "..A.interface)
+        errors:SetText(stats.invalid>0 and (L.invalid.."  "..stats.invalid) or "")
     end
 end
 
 local function general(root,p)
     local strip=summary(p)
-    local match=card(p,66,222,L.matching)
-    local ui=card(p,298,164,L.appearance)
+    local match=card(p,66,194,L.matching)
+    local ui=card(p,272,174,L.appearance)
     local controls={
-        CreateOptionRow(match,35,"enabled",{tag=L.scope,tagColor=C.cyan}),
+        CreateOptionRow(match,35,"enabled"),
         picker(root,match,80,"matchMode"),
         picker(root,match,116,"antiSpamMode"),
         picker(root,ui,39,"language"),
@@ -442,22 +440,13 @@ local function general(root,p)
         self:SetText(tostring(A:ReadOption("antiSpamWindow")))
         self:ClearFocus()
     end)
-    local choices={}
-    for i,n in ipairs({0,10,30,45,60,120,180,300}) do
-        local btn=CreatePill(match,14+(i-1)*67,188,62,tostring(n),function()
-            seconds:SetText(tostring(n))
-            blur()
-            A:ApplySeconds(n)
-        end)
-        choices[n]=btn
-    end
+    label(match,318,151,120,30,L.seconds,C.muted)
     p.seconds=seconds
     function p:refresh(stats)
         strip:refresh(stats)
         for _,control in ipairs(controls) do control:refresh() end
         local current=A:ReadOption("antiSpamWindow")
         if not seconds:HasFocus() then seconds:SetText(tostring(current)) end
-        for n,b in pairs(choices) do b:select(n==current) end
     end
 end
 
@@ -594,7 +583,6 @@ local function rules(root,p)
         for key,b in pairs(pills) do
             local caption=L[key].." ("..counts[key]..")"
             b:select(key==filter,caption)
-            b.hint=caption
         end
         if self.reveal then
             for i,item in ipairs(items) do
@@ -611,30 +599,33 @@ local function rules(root,p)
 end
 
 local function help(root,p)
-    local sections={
-        {L.syntaxHead,L.syntax.."\n"..L.example},
-        {L.matchMode,L.escape.."   ".."\\+10    5\\-10    A\\&B"},
-        {L.format,L.tokens},
-        {L.commands,A.commands},
-    }
-    local entries={}
-    for _,section in ipairs(sections) do
-        table.insert(entries,{title=true,text=section[1]})
-        for paragraph in section[2]:gmatch("[^\n]+") do
-            table.insert(entries,{text=paragraph})
+    local y=0
+    local function heading(title)
+        rect(p,0,y,562,30,C.headerBg)
+        label(p,12,y,538,30,title,C.accent,"GameFontNormal")
+        y=y+30
+    end
+    local function examples(lines)
+        for line in lines:gmatch("[^\n]+") do
+            local sample,meaning=line:match("^([^|]+)|(.+)$")
+            label(p,12,y,186,28,sample,C.cyan,"GameFontHighlightSmall")
+            local t=label(p,202,y,352,28,meaning,C.text,"GameFontHighlightSmall")
+            t:SetWordWrap(true)
+            y=y+28
         end
     end
-    local list=CreateVirtualList(p,0,0,562,9,51,function(row,w,h)
-        local text=label(row,12,0,w-24,h-1,"",C.text,"GameFontHighlightSmall")
-        text:SetWordWrap(true)
-        function row:bind(item)
-            text:SetFontObject(item.title and "GameFontNormal" or "GameFontHighlightSmall")
-            text:SetTextColor(unpack(item.title and C.accent or C.text))
-            text:SetText(item.text)
-            self.hint=item.text
-        end
-    end,L.empty)
-    function p:refresh() list:update(entries) end
+    heading(L.syntaxHead)
+    examples(L.syntax)
+    heading(L.excludeHead)
+    examples(L.exclusions)
+    heading(L.matchMode)
+    examples(L.escape)
+    heading(L.format)
+    for line in L.tokens:gmatch("[^\n]+") do
+        label(p,12,y,538,28,line,C.text,"GameFontHighlightSmall"):SetWordWrap(true)
+        y=y+28
+    end
+    function p:refresh() end
 end
 
 local pages={overview=overview,rules=rules,general=general,notify=notifications,help=help}

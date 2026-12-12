@@ -1,6 +1,5 @@
 local _, A=...
 local L=A.L
-A.commands="/cb   /cb rules   /cb overview   /cb general   /cb notify   /cbcfg   /cb help\n/cb add ".."…   /cb on   /cb off   /cb test   /cb status   /cb frames"
 
 function A:State()
     if not self.cfg.enabled then return L.off end

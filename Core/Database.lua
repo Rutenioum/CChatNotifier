@@ -1,5 +1,5 @@
 local name, A = ...
-A.version = "2.1.0"
+A.version = "2.1.1"
 A.interface = GetBuildInfo and select(4, GetBuildInfo()) or 0
 A.secret = issecretvalue or function() return false end
 A.sounds = {
