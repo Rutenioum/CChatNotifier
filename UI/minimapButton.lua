@@ -1,10 +1,33 @@
 local _addonName, _addon = ...;
 local L = _addon:GetLocalization();
 
+local atan2 = math.atan2;
+if not atan2 then
+    atan2 = function(y, x)
+        if x > 0 then
+            return math.atan(y / x);
+        elseif x < 0 and y >= 0 then
+            return math.atan(y / x) + math.pi;
+        elseif x < 0 then
+            return math.atan(y / x) - math.pi;
+        elseif y > 0 then
+            return math.pi / 2;
+        elseif y < 0 then
+            return -math.pi / 2;
+        end
+        return 0;
+    end;
+end
+
 --------------------------------
 -- Setup UI elements
 --------------------------------
-local mmicon = CreateFrame("Button", "CChatNotifierMMIcon", Minimap);
+local mmicon = _G.CChatNotifierMMIcon;
+if not mmicon then
+    mmicon = CreateFrame("Button", "CChatNotifierMMIcon", Minimap);
+end
+mmicon:SetParent(Minimap);
+_addon.MinimapButton = mmicon;
 
 mmicon:SetClampedToScreen(true);
 mmicon:SetMovable(true);
@@ -17,12 +40,12 @@ mmicon:SetHeight(31);
 mmicon:SetFrameLevel(9);
 mmicon:SetHighlightTexture([[Interface\Minimap\UI-Minimap-ZoomButton-Highlight]]);
 mmicon:SetPoint("BOTTOMLEFT", Minimap, "BOTTOMLEFT", 0, 0);
-mmicon.overlay = mmicon:CreateTexture(nil, 'OVERLAY');
+mmicon.overlay = mmicon.overlay or mmicon:CreateTexture(nil, 'OVERLAY');
 mmicon.overlay:SetWidth(53);
 mmicon.overlay:SetHeight(53);
 mmicon.overlay:SetTexture([[Interface\Minimap\MiniMap-TrackingBorder]]);
 mmicon.overlay:SetPoint("TOPLEFT", 0,0);
-mmicon.icon = mmicon:CreateTexture(nil, "BACKGROUND");
+mmicon.icon = mmicon.icon or mmicon:CreateTexture(nil, "BACKGROUND");
 mmicon.icon:SetWidth(20);
 mmicon.icon:SetHeight(20);
 mmicon.icon:SetTexture([[Interface\AddOns\CChatNotifier\img\logo]]);
@@ -55,14 +78,16 @@ end)
 local function SnapPosition(refX, refY)
 	local distTarget = (Minimap:GetWidth()/2 + mmicon:GetWidth()/2 - 5);
 	local mmX, mmY = Minimap:GetCenter();
-	local angle = math.atan2( refY-mmY, refX-mmX );
+	local angle = atan2( refY-mmY, refX-mmX );
 	mmicon:ClearAllPoints();
 	mmicon:SetPoint("CENTER", Minimap, "CENTER", (math.cos(angle) * distTarget), (math.sin(angle) * distTarget));
 end
 
 local function OnUpdateHandler()
 	local uiScale, cx, cy = UIParent:GetEffectiveScale(), GetCursorPosition();
-	SnapPosition(cx/uiScale, cy/uiScale);
+	if uiScale and cx and cy then
+		SnapPosition(cx/uiScale, cy/uiScale);
+	end
 end
 
 mmicon:SetScript("OnDragStart", function(self)

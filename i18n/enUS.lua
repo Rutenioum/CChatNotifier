@@ -46,7 +46,7 @@ L["SETTINGS_FORMAT_RESET"] = "Reset format to default";
 L["VICINITY"] = "vicinity";
 
 L["UI_ADDFORM_TITLE"] = "New Search";
-L["UI_ADDFORM_NAME"] = "Enter keyword(s) below. Multiple words are separated by a comma, use dot for wildcards:";
+L["UI_ADDFORM_NAME"] = "Keywords: comma or OR for alternatives, & or + to require, - to exclude";
 L["UI_ADDFORM_ADD_BUTTON"] = "Add";
 L["UI_BACK"] = "Back";
 L["UI_ADDFORM_ERR_NO_INPUT"] = "Term field is empty!";

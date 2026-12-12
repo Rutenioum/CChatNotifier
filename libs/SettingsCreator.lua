@@ -14,6 +14,8 @@ local AfterSetCallback = nil;
 
 local settings = CreateFrame("FRAME");
 
+local GetAddOnMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    or function() return "" end
 local vinfo = settings:CreateFontString(nil, nil, 'GameFontDisableSmall');
 vinfo:SetPoint('BOTTOMRIGHT', -10, 6);
 vinfo:SetText("Version " .. GetAddOnMetadata(_addonName, "Version") .. " by " .. GetAddOnMetadata(_addonName, "Author"));
@@ -35,6 +37,7 @@ local function OnDefault(self)
     for k, v in pairs(defaults) do
         svTable[k] = v;
     end
+    if AfterSetCallback then AfterSetCallback() end
 end
 
 settings.refresh = OnRefresh;
@@ -63,10 +66,14 @@ function settings:Setup(savedVarTable, defaultSettings, customName, logoPath, lw
     end
     
     self.name = customName or _addonName;
-    --InterfaceOptions_AddCategory(self);
-	local category = Settings.RegisterCanvasLayoutCategory(self, self.name);
-	category.ID = self.name
-	Settings.RegisterAddOnCategory(category)
+    if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory
+        and Settings.OpenToCategory then
+        local category = Settings.RegisterCanvasLayoutCategory(self, self.name)
+        Settings.RegisterAddOnCategory(category)
+        self.categoryID = category.GetID and category:GetID() or category.ID or self.name
+    else
+        _addon:AttachSettingsWindow(self)
+    end
 
     svTable = savedVarTable;
     defaults = defaultSettings;
@@ -218,7 +225,7 @@ end
 
 --- Checkbox OnClick handler
 local function CheckBoxOnClick(self)
-    ChatConfigFrame_PlayCheckboxSound(self:GetChecked());
+    if ChatConfigFrame_PlayCheckboxSound then ChatConfigFrame_PlayCheckboxSound(self:GetChecked()) end
     svTable[self.settingName] = self:GetChecked(); -- 直接保存到全局设置
     if AfterSetCallback then AfterSetCallback(); end -- 触发回调
 end
@@ -503,6 +510,32 @@ function settings:MakeDropdown(settingName, labelText, tooltipText, width, func,
         label:SetWidth(labelWidth);
     end
 
+    if not (UIDropDownMenu_SetWidth and UIDropDownMenu_SetText and UIDropDownMenu_Initialize
+        and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton) then
+        local button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        button:SetSize(180, 24)
+        button:SetPoint("LEFT", label, "RIGHT", 4, 0)
+        function button:RefreshState()
+            self:SetText(func()[svTable[settingName]] or "-")
+        end
+        button:SetScript("OnClick", function(self)
+            local options, keys = func(), {}
+            for k in pairs(options) do keys[#keys+1] = k end
+            if #keys == 0 then return end
+            table.sort(keys, function(x,y) return tostring(x) < tostring(y) end)
+            local index = 1
+            for i,k in ipairs(keys) do
+                if svTable[settingName] == k then index = i % #keys + 1 end
+            end
+            svTable[settingName] = keys[index]
+            self:RefreshState()
+            if AfterSetCallback then AfterSetCallback() end
+        end)
+        row:AddElement(label, label:GetWidth() + 184)
+        inputs[settingName] = button
+        button:RefreshState()
+        return button
+    end
     local dropDown = CreateFrame("Frame", nil, row, "UIDropDownMenuTemplate");
     dropDown.settingName = settingName;
     dropDown.RefreshState = DropdownRefresh;
@@ -519,15 +552,11 @@ function settings:MakeDropdown(settingName, labelText, tooltipText, width, func,
     -- TODO: width is a bit strange on the dropdown template, fix when needed
     row:AddElement(label, label:GetWidth() + dropDown:GetWidth() - 15);
 
-    local initialValue = svTable[settingName]
-	C_Timer.After(3, function() 
-		local pinDaoString = func()[initialValue]
-		--print(initialValue,pinDaoString)
-		if initialValue then
-			UIDropDownMenu_SetText(dropDown, pinDaoString or "")
-		end 
-	end)
-	
+    DropdownRefresh(dropDown)
+    if C_Timer and C_Timer.After then
+        C_Timer.After(3, function() DropdownRefresh(dropDown) end)
+    end
+
     inputs[settingName] = dropDown;
 	return dropDown;
 end

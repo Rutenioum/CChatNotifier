@@ -1,59 +1,113 @@
-local _addonName, _addon = ...;
-local L = _addon:GetLocalization();
+local name, addon = ...
+local L = addon:GetLocalization()
+local frame = CreateFrame("Frame")
+local cache, lastSeen = {}, {}
+local secret = issecretvalue or function() return false end
 
-local frame = CreateFrame("Frame");
-local handlers = {};
-local playerName = UnitName("player");
+local aliases = {
+    General = "GEN", Trade = "TR", LocalDefense = "LD", ["Local Defense"] = "LD",
+    LookingForGroup = "LFG", WorldDefense = "WD",
+}
 
----- { For searching efficiency 
-local searchcache = {}
-searchcache.blocker = {}
-
-local function addToCache(search)
-    local t = {}
-    t["block"] = {}
-    t["match"] = {}
-    t.blocker = false
-    for k in string.gmatch(search, "-([^&%-]+)") do
-        table.insert(t.block, k)
+local function ShortChannel(display)
+    if secret(display) or type(display) ~= "string" then return "" end
+    local clean = strtrim((display:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    local rest, numbered = clean:gsub("^%d+%.%s*", "")
+    local base, region = rest:match("^(.-)%s+%-%s+(.+)$")
+    base = base or rest
+    if base:match("^大脚世界频道") or base:match("^大脚%d*$") then return "大脚" end
+    if base:match("^寻求组队") or base:match("^组队%d*$") then return "组队" end
+    if base:find("交易", 1, true) then return "交易" end
+    if numbered > 0 then
+        if aliases[base] then return aliases[base] end
+        if region then return (region:gsub("%s+%d+$", "")) end
     end
-    for k in string.gmatch(search, "&([^&%-]+)") do
-        table.insert(t.match, k)
-    end
-
-    if string.sub(search, 1, 1) ~= "-" then     
-        local head = string.match(search, "^(.-)[&%-]")
-        if head then 
-            table.insert(t.match, head) 
-        end
-    end
-    if next(t.match)==nil then t.isBlocker = true end
-    searchcache[search] = t
+    return rest
 end
 
----- hk }
-
----- { keep spam from entering the notifier channel
-local anti_spam = CreateFrame("Frame")
-local lasttenseconds = {}
-local function lasttenseconds_updater()
-    if not lasttenseconds then return end
-    if not anti_spam.lastcheck then anti_spam.lastcheck = GetTime() end
-    if GetTime() - anti_spam.lastcheck < CChatNotifier_settings.antiSpamWindow*2 then return end
-    for s, t in pairs(lasttenseconds) do
-        if GetTime()-t > CChatNotifier_settings.antiSpamWindow then
-            lasttenseconds[s] = nil
+-- Compile enabled entries once per list change. Pure exclusions apply to all rows.
+local function Rules()
+    if cache.groups then return cache end
+    cache = {groups = {}, exclusions = {}}
+    for _, row in pairs(CChatNotifier_data) do
+        if row.active then
+            for _, word in ipairs(row.words) do
+                for part in word:gsub("%s+or%s+", ","):gmatch("[^,]+") do
+                    local group = {word = word, required = {}, excluded = {}}
+                    for sign, raw in part:gmatch("([&+%-]?)([^&+%-]+)") do
+                        local term = strtrim(raw)
+                        if term ~= "" then
+                            local list = sign == "-" and group.excluded or group.required
+                            list[#list+1] = term
+                        end
+                    end
+                    if #group.required > 0 then
+                        table.insert(cache.groups, group)
+                    else
+                        for _, term in ipairs(group.excluded) do
+                            table.insert(cache.exclusions, term)
+                        end
+                    end
+                end
+            end
         end
     end
-    anti_spam.lastcheck = GetTime()
+    return cache
 end
-anti_spam:SetScript("OnUpdate", lasttenseconds_updater)
----- hk }
 
+-- Keep byte offsets in the original message. Never highlight across control codes.
+local hidden = {"|H.-|h", "|T.-|t", "|c%x%x%x%x%x%x%x%x", "|[hr]"}
+local function HiddenRanges(msg)
+    local ranges = {}
+    if not msg:find("|", 1, true) then return ranges end
+    for _, pattern in ipairs(hidden) do
+        local pos = 1
+        while true do
+            local first, last = msg:find(pattern, pos)
+            if not first then break end
+            ranges[#ranges+1] = {first, last}
+            pos = last + 1
+        end
+    end
+    return ranges
+end
+
+local function Find(text, term, ranges)
+    local pos = 1
+    while pos <= #text do
+        local ok, first, last = pcall(string.find, text, term, pos)
+        if not ok then return false end
+        if not first or last < first then return nil end
+        local nextPos
+        for _, r in ipairs(ranges) do
+            if first <= r[2] and last >= r[1] then
+                nextPos = r[2] + 1
+                break
+            end
+        end
+        if not nextPos then return first, last end
+        if term:sub(1,1) == "^" then return nil end
+        pos = nextPos
+    end
+end
+
+local function MatchGroup(group, text, ranges)
+    for _, term in ipairs(group.excluded) do
+        if Find(text, term, ranges) ~= nil then return end
+    end
+    local hits = {}
+    for _, term in ipairs(group.required) do
+        local first, last = Find(text, term, ranges)
+        if not first then return end
+        hits[#hits+1] = {first, last}
+    end
+    table.sort(hits, function(a,b) return a[1] < b[1] end)
+    return hits
+end
 
 --- Add new entry to the list
 -- @param search The string to search for
-function _addon:AddToList(search)
+function addon:AddToList(search)
     local ntable = {
         active = true,
         words = {}
@@ -64,21 +118,24 @@ function _addon:AddToList(search)
     end
 
     CChatNotifier_data[search] = ntable;
-    _addon:MainUI_UpdateList();
+    cache = {}
+    addon:MainUI_UpdateList();
 end
 
 --- Remove entry from list
 -- @param search The string to remove
-function _addon:RemoveFromList(search)
+function addon:RemoveFromList(search)
     CChatNotifier_data[search] = nil;
-    _addon:MainUI_UpdateList();
+    cache = {}
+    addon:MainUI_UpdateList();
 end
 
 --- Toggle entry active state
 -- @param search The search string to toggle
 -- @return the new state
-function _addon:ToggleEntry(search)
+function addon:ToggleEntry(search)
     if CChatNotifier_data[search] ~= nil then
+        cache = {}
         CChatNotifier_data[search].active = not CChatNotifier_data[search].active;
         return CChatNotifier_data[search].active;
     end
@@ -86,9 +143,10 @@ function _addon:ToggleEntry(search)
 end
 
 --- Clear the whole list
-function _addon:ClearList()
+function addon:ClearList()
     wipe(CChatNotifier_data);
-    _addon:MainUI_UpdateList();
+    cache = {}
+    addon:MainUI_UpdateList();
 end
 
 --- Form notification msg from msg format template
@@ -99,7 +157,7 @@ end
 -- @param searchstart Start position of found keyword in message
 -- @param searchend End position of found keyword in message
 -- @return The finished message string
-function _addon:FormNotifyMsg(search, source, from, msg, searchstart, searchend, guid)
+function addon:FormNotifyMsg(search, source, from, msg, searchstart, searchend, guid, hits)
     local formed = CChatNotifier_settings.outputFormat;
     
     -- Default color
@@ -118,307 +176,150 @@ function _addon:FormNotifyMsg(search, source, from, msg, searchstart, searchend,
         fstart, fend = string.find(formed, "<%x%x%x%x%x%x>");
     end
 
-    -- remove server dash
-    local dashLoc = string.find(from, "-");
-    if dashLoc ~= nil then
-        from = string.sub(from, 1, dashLoc-1);
+    local cfg = CChatNotifier_settings
+    local short = from:match("^[^-]+") or from
+    local player = string.format("|Hplayer:%s|h%s|h", from, short)
+    if cfg.classColor and guid and GetPlayerInfoByGUID and RAID_CLASS_COLORS then
+        local _, class = GetPlayerInfoByGUID(guid)
+        local color = not secret(class) and RAID_CLASS_COLORS[class]
+        if color and color.colorStr then player = "|c"..color.colorStr..player..cfg.sendercolor end
     end
 
-    -- Placeholders
-    formed = string.gsub(formed, "{K}", search);
-    formed = string.gsub(formed, "{S}", source);
-    local playerStr = string.format("|Hplayer:%s|h%s|h", from, from)
-    if CChatNotifier_settings.classColor and guid then
-        local pclass = select(2,GetPlayerInfoByGUID(guid));
-        --[[if pclass == "SHAMAN" then
-            playerStr = "|cff0270dd"..playerStr..CChatNotifier_settings.sendercolor;
-        else]]
-            local ccolor = RAID_CLASS_COLORS[pclass].colorStr;
-            playerStr = "|c"..ccolor..playerStr..CChatNotifier_settings.sendercolor;
-        --end
-    end
-    formed = string.gsub(formed, "{P}", playerStr);
-
-    ---- { highlight multiple keywords
-    
-
-    if string.find(search, "&") then
-
-        local messagestart = string.find(formed, "{MS}") or string.len(formed)
-        for _, v in pairs(searchcache[search].match) do
-    --        msg = string.gsub(string.upper(msg), string.upper(v), CChatNotifier_settings.mfcolor .. string.upper(v) .. CChatNotifier_settings.mecolor)
-              msg = string.gsub(msg, v, "{M}{F}" .. v .. "{M}{E}")  
+    -- Merge overlapping terms, then insert extra highlights from right to left.
+    if hits then
+        local merged = {}
+        for _, hit in ipairs(hits) do
+            local prev = merged[#merged]
+            if prev and hit[1] <= prev[2] then
+                prev[2] = math.max(prev[2], hit[2])
+            else
+                merged[#merged+1] = hit
+            end
         end
-        msg = string.gsub(msg, "{M}{F}", CChatNotifier_settings.mfcolor)
-        msg = string.gsub(msg, "{M}{E}", CChatNotifier_settings.mecolor)
-        formed = string.sub(formed, 1, messagestart-1) .. msg
-    ---- hk }
-
-    else
-        if searchstart > 1 then
-            formed = string.gsub(formed, "{MS}", string.sub(msg, 1, searchstart-1));
-        else
-            formed = string.gsub(formed, "{MS}", "");
+        for i = #merged, 2, -1 do
+            local a,b = unpack(merged[i])
+            msg = msg:sub(1,a-1)..cfg.mfcolor..msg:sub(a,b)..cfg.mecolor..msg:sub(b+1)
         end
-
-        formed = string.gsub(formed, "{MF}", string.sub(msg, searchstart, searchend));
-
-        if searchend < msg:len() then
-            formed = string.gsub(formed, "{ME}", string.sub(msg, searchend+1, msg:len()));
-        else
-            formed = string.gsub(formed, "{ME}", "");
-        end
+        searchstart, searchend = unpack(merged[1])
     end
-
-    if search ~= "mankrik" then
-        formed = string.gsub(formed, "|h|r", "|h"..CChatNotifier_settings.mecolor)
-    end
-
-    local hours, minutes = GetGameTime();
-    if hours < 10 then hours = "0" .. hours; end
-    if minutes < 10 then minutes = "0" .. minutes; end
-    formed = string.gsub(formed, "{T}", hours..":"..minutes);
-
-    return formed;
+    local h, m = GetGameTime()
+    local fields = {
+        K = search, S = source, P = player, T = string.format("%02d:%02d", h, m),
+        MS = msg:sub(1, searchstart-1), MF = msg:sub(searchstart, searchend),
+        ME = msg:sub(searchend+1),
+    }
+    return (formed:gsub("{(%u+)}", fields))
 end
 
---- Output message to set chatframe
--- @param notiMsg The message to post to chat
--- @param frameNum The chat tab to output to
-function _addon:PostNotification(notiMsg, frameNum)
-    if strtrim(notiMsg):len() == 0 then
-        _addon:PrintError(L["ERR_NOTIFY_FORMAT_MISSING"]);
-    else
-        _G["ChatFrame"..frameNum]:AddMessage(notiMsg);
+function addon:PostNotification(text, frameNum)
+    local target = _G["ChatFrame"..frameNum] or DEFAULT_CHAT_FRAME
+    if strtrim(text) == "" then return self:PrintError(L["ERR_NOTIFY_FORMAT_MISSING"]) end
+    if not target then return end
+    target:AddMessage(text)
+    local id = CChatNotifier_settings.soundId
+    if type(id) == "number" and PlaySound then
+        PlaySound(id, "Master")
+    elseif type(id) == "string" and id ~= "" and PlaySoundFile then
+        PlaySoundFile(id, "Master")
     end
-
-    if CChatNotifier_settings.soundId ~= "" then
-        PlaySoundFile(CChatNotifier_settings.soundId, "Master");
-    end
-    
-    FCF_StartAlertFlash(_G["ChatFrame"..frameNum]);
+    if FCF_StartAlertFlash then FCF_StartAlertFlash(target) end
 end
 
---- Remove server names from names given as "Character-Servername"
--- @param name The name to remove the dash server part from
-local function RemoveServerDash(name)
-	local dash = name:find("-");
-    if dash then 
-        return name:sub(1, dash-1); 
+local cleanupAt = 0
+local function SearchMessage(event, msg, author, language, channel, _, _, _, _, _, _, _, guid)
+    local cfg = CChatNotifier_settings
+    if not cfg.isActive or secret(msg) or secret(author) or type(msg) ~= "string"
+        or type(author) ~= "string" then return end
+    local short = author:match("^[^-]+") or author
+    if short == UnitName("player") then return end
+    local ignored = GlobalIgnoreDB and GlobalIgnoreDB.ignoreList
+    if type(ignored) == "table" then
+        for _, value in pairs(ignored) do
+            if value == author then return end
+        end
     end
-	return name;
+    local now = GetTime()
+    if now >= cleanupAt then
+        for player, time in pairs(lastSeen) do
+            if now - time >= cfg.antiSpamWindow then lastSeen[player] = nil end
+        end
+        cleanupAt = now + 60
+    end
+    if lastSeen[short] and now - lastSeen[short] < cfg.antiSpamWindow then return end
+
+    local rules = Rules()
+    if #rules.groups == 0 then return end
+    local text, ranges = msg:lower(), HiddenRanges(msg)
+    for _, term in ipairs(rules.exclusions) do
+        if Find(text, term, ranges) then return end
+    end
+    for _, group in ipairs(rules.groups) do
+        local hits = MatchGroup(group, text, ranges)
+        if hits then
+            local source = event == "CHAT_MSG_CHANNEL" and ShortChannel(channel) or L["VICINITY"]
+            if secret(guid) then guid = nil end
+            lastSeen[short] = now
+            addon:PostNotification(addon:FormNotifyMsg(group.word, source, author, msg,
+                hits[1][1], hits[1][2], guid, hits), cfg.chatFrame)
+            return
+        end
+    end
 end
 
----- { Support for multiple-inclusive search and simple blocker(by hkhuang)
-
-local function IsIndexInForbiddenRange(index, msg)
-    local init = 1
-    while true do
-        local s, e = string.find(msg, "|H.-|h", init)
-        if not s then break end
-        if index >= s and index <= e then return true end
-        init = e + 1
-    end
-    init = 1
-    while true do
-        local s, e = string.find(msg, "|c%x%x%x%x%x%x%x%x", init)
-        if not s then break end
-        if index >= s and index <= e then return true end
-        init = e + 1
-    end
-    init = 1
-    while true do
-        local s, e = string.find(msg, "|T.-|t", init)
-        if not s then break end
-        if index >= s and index <= e then return true end
-        init = e + 1
-    end
+local function ChatFilter(_, event, ...)
+    SearchMessage(event, ...)
     return false
 end
 
-local function FindValidMatch(msgLow, pattern, msgOriginal)
-    local init = 1
-    while true do
-        local s, e = string.find(msgLow, pattern, init)
-        if not s then return nil, nil end
-        if not IsIndexInForbiddenRange(s, msgOriginal) and not IsIndexInForbiddenRange(e, msgOriginal) then
-            return s, e
-        end
-        init = s + 1
-    end
-end
-
-local function _hfind(msglow, search, msgOriginal)
-    local fstart, fend
-    if string.find(search,"[&%-]") then
-        if not searchcache[search] then addToCache(search) end
-        local t = searchcache[search]
-        if t.isBlocker then return nil, nil end
-        for _, k in pairs(t.block) do
-            fstart = FindValidMatch(msglow, k, msgOriginal)
-            if fstart then return nil, nil end
-        end
-        for _, k in pairs(t.match) do
-            fstart, fend = FindValidMatch(msglow, k, msgOriginal)
-            if not fstart then return nil, nil end
-        end
-        return fstart, fend
-    end
-    return FindValidMatch(msglow, search, msgOriginal)    
-end
-
-local function ShouldBlock(msg, msgOriginal)
-
-    for _, data in pairs(CChatNotifier_data) do
-        if data.active then
-            for word, search in pairs(data.words) do
-                if string.sub(search, 1, 1) == "-" and not string.find(search,"&") then
-                    for k in string.gmatch(search, "-([^%-]+)") do
-                        if FindValidMatch(msg, k, msgOriginal) then 
-                            return true 
-                        end
-                    end                    
-                end
-            end
-        end
-    end
-    return false;
-end
----- hk }
-
-local function has_value (tab, v)
-    for index, value in ipairs(tab) do
-        if value == v then
-            return true
-        end
-    end
-    return false
-end
-
---- Search message for searched terms
--- If one is found then trigger notification.
--- @param msg The message to search in
--- @param from The player it is from
--- @param source The source of the message (SAY, CHANNEL)
--- @param channelName If source is CHANNEL this is the channel name
-local function SearchMessage(msg, from, source, guid)
-    local msglow = string.lower(msg);
-    if ShouldBlock(msglow, msg) then return end
-    local fstart, fend;
-    for _, data in pairs(CChatNotifier_data) do
-        if data.active then
-            for word, search in pairs(data.words) do
-                fstart, fend = _hfind(msglow, search, msg);
-                if fstart ~= nil then
-                    if GlobalIgnoreDB and has_value(GlobalIgnoreDB.ignoreList, from)  then 
-                        print("error : ignorelist ignored")
-                    end
-                    local nameNoDash = RemoveServerDash(from);
-                    if nameNoDash == playerName then
-                        return;
-                    end
----- { anti spam
-                    t = GetTime()
-                    if lasttenseconds and lasttenseconds[nameNoDash] and t-lasttenseconds[nameNoDash]<CChatNotifier_settings.antiSpamWindow then 
-                        return;
-                    end
-                    lasttenseconds[nameNoDash] = t
----- hk }
-                                        
-                    _addon:PostNotification(_addon:FormNotifyMsg(search, source, from, msg, fstart, fend, guid), CChatNotifier_settings.chatFrame);
-                    return;
-                end
-            end
-        end
-    end
-end
-
-
--- Chat Filter function
--- @param self The chat frame
--- @param event The event name
--- @param msg The message content
--- @param author The author's name
--- ... other args
-local function ChatFilter(self, event, msg, author, ...)
-    -- Filter logic:
-    -- If we are here, it means Acamar (if installed and loaded) has already processed the message
-    -- and decided NOT to block it (returned false).
-    
-    local guid = select(10, ...)
-    
-    if event == "CHAT_MSG_CHANNEL" then
-        local channelName = select(2, ...) -- arg4 in event, 2nd in ... (lang, channelName, ...)
-        SearchMessage(msg, author, channelName, guid);
-    else
-        -- SAY, YELL
-        SearchMessage(msg, author, L["VICINITY"], guid);
-    end
-    
-    -- Always return false to let the message show in chat (unless we want to block it, which we don't)
-    return false;
-end
-
---- Set addon state to current SV value
+local events = {"CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_CHANNEL"}
+local mode
 local function UpdateAddonState()
-    if CChatNotifier_settings.isActive then
-        ChatFrame_AddMessageEventFilter("CHAT_MSG_SAY", ChatFilter);
-        ChatFrame_AddMessageEventFilter("CHAT_MSG_YELL", ChatFilter);
-        ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", ChatFilter);
+    local active = CChatNotifier_settings.isActive
+    if active and not mode then
+        mode = ChatFrame_AddMessageEventFilter and ChatFrame_RemoveMessageEventFilter and "filter" or "event"
+        for _, event in ipairs(events) do
+            if mode == "filter" then ChatFrame_AddMessageEventFilter(event, ChatFilter)
+            else frame:RegisterEvent(event) end
+        end
+    elseif not active and mode then
+        for _, event in ipairs(events) do
+            if mode == "filter" then ChatFrame_RemoveMessageEventFilter(event, ChatFilter)
+            else frame:UnregisterEvent(event) end
+        end
+        mode = nil
+    end
+    addon:MinimapButtonUpdate()
+end
+
+function addon:ToggleAddon()
+    CChatNotifier_settings.isActive = not CChatNotifier_settings.isActive
+    UpdateAddonState()
+end
+
+frame:SetScript("OnEvent", function(self, event, ...)
+    if event == "ADDON_LOADED" then
+        if (...) ~= name then return end
+        self:UnregisterEvent(event)
+        addon:SetupSettings()
+        addon:MainUI_UpdateList()
+        if CChatNotifier_settings.firstStart then
+            addon:MainUI_OpenList()
+            print(L["FIRST_START_MSG"])
+            CChatNotifier_settings.firstStart = false
+        end
+    elseif event == "PLAYER_LOGIN" then
+        self:UnregisterEvent(event)
+        UpdateAddonState()
     else
-        ChatFrame_RemoveMessageEventFilter("CHAT_MSG_SAY", ChatFilter);
-        ChatFrame_RemoveMessageEventFilter("CHAT_MSG_YELL", ChatFilter);
-        ChatFrame_RemoveMessageEventFilter("CHAT_MSG_CHANNEL", ChatFilter);
+        SearchMessage(event, ...)
     end
-    _addon:MinimapButtonUpdate();
-end
-
---- Toggle search on/off
-function _addon:ToggleAddon()
-    CChatNotifier_settings.isActive = not CChatNotifier_settings.isActive;
-    UpdateAddonState();
-end
-
-
-------------------------------------------------
--- Events
-------------------------------------------------
-
-function handlers.ADDON_LOADED(addonName)
-    if addonName ~= _addonName then 
-        return; 
-    end
-	frame:UnregisterEvent("ADDON_LOADED");
-    _addon:SetupSettings();
-    _addon:MainUI_UpdateList();
-
-    if CChatNotifier_settings.firstStart then
-        _addon:MainUI_OpenList();
-        print(L["FIRST_START_MSG"]);
-        CChatNotifier_settings.firstStart = false;
-        CChatNotifier_settings.outputFormat = L["CHAT_NOTIFY_FORMAT"];
-    end
-end
-
-function handlers.PLAYER_LOGIN()
-    UpdateAddonState();
-end
-
-frame:SetScript( "OnEvent",function(self, event, ...) 
-	handlers[event](...);
 end)
-
-frame:RegisterEvent("ADDON_LOADED");
-frame:RegisterEvent("PLAYER_LOGIN");
-
-
-------------------------------------------------
--- Slash command
-------------------------------------------------
+frame:RegisterEvent("ADDON_LOADED")
+frame:RegisterEvent("PLAYER_LOGIN")
 
 SLASH_CCHATNOTIFIER1 = "/ccn";
 SlashCmdList["CCHATNOTIFIER"] = function(arg)
-    _addon:MainUI_OpenList();
+    addon:MainUI_OpenList();
 end;
 
 
@@ -428,6 +329,6 @@ end;
 
 --- Print error message (red)
 -- @param msg The message to print
-function _addon:PrintError(msg)
-    print("|cFFFF3333" .. _addonName .. ": " .. msg:gsub("|r", "|cFFFF3333"));
+function addon:PrintError(msg)
+    print("|cFFFF3333" .. name .. ": " .. msg:gsub("|r", "|cFFFF3333"));
 end

@@ -46,7 +46,7 @@ L["SETTINGS_FORMAT_RESET"] = "Format zurücksetzen";
 L["VICINITY"] = "Umgebung";
 
 L["UI_ADDFORM_TITLE"] = "Neue Suche";
-L["UI_ADDFORM_NAME"] = "Gebe Suchbegriff(e) ein. Mehrere Wörter durch ein Komma trennen, nutze einen Punkt als Platzhalter:";
+L["UI_ADDFORM_NAME"] = "Suchwörter: Komma oder OR für Alternativen, & oder + für UND, - zum Ausschließen";
 L["UI_ADDFORM_ADD_BUTTON"] = "Hinzufügen";
 L["UI_BACK"] = "Zurück";
 L["UI_ADDFORM_ERR_NO_INPUT"] = "Begriffsfeld ist leer!";

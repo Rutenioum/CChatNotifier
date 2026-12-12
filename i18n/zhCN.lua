@@ -14,7 +14,7 @@ L["FIRST_START_MSG"] = "|cFF00FF00" .. _addonName .. "|r|cFFffb178: 打开设置
 L["CHAT_NOTIFY_FOUND_SAYYELL"] = "找到 |cFF00FF00%s|r! |cFFFF66FF|H玩家:%s|h[%s]|h|r: %s";
 L["CHAT_NOTIFY_FOUND_CHANNEL"] = "找到 |cFF00FF00%s|r! |cFFFF66FF|H玩家:%s|h[%s]|h|r in %s: %s";
 
-L["CHAT_NOTIFY_FORMAT"] = "<ff66ff>[{T}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
+L["CHAT_NOTIFY_FORMAT"] = "<ff66ff>[{T}] [{S}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}";
 L["ERR_NOTIFY_FORMAT_MISSING"] = "通知格式没有设置,请到设置界面建立一个通知格式,或重置默认格式.";
 
 L["SOUND_NO_SOUND"] = "- 无声 -";
@@ -53,7 +53,7 @@ L["SETTINGS_FORMAT_RESET"] = "重置默认格式";
 L["VICINITY"] = "附近";
 
 L["UI_ADDFORM_TITLE"] = "新建搜索";
-L["UI_ADDFORM_NAME"] = "输入关键字,多个词条用逗号(英文符号)分离,占位符用点号:";
+L["UI_ADDFORM_NAME"] = "输入关键词：英文逗号或 or 表示任选，& 或 + 表示同时包含，- 表示排除";
 L["UI_ADDFORM_ADD_BUTTON"] = "添加";
 L["UI_BACK"] = "返回";
 L["UI_ADDFORM_ERR_NO_INPUT"] = "词条还是空的!";

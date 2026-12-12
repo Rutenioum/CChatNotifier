@@ -5,11 +5,11 @@ local DEFAULTSETTINGS = {
     ["firstStart"] = true,
     ["isActive"] = true,
     ["chatFrame"] = 1,
-    ["soundId"] = "sound/interface/itellmessage.ogg",
+    ["soundId"] = (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or "sound/interface/itellmessage.ogg",
     ["showMinimapButton"] = true,
     ["snapToMinimap"] = true,
-    ["outputFormat"] = "", -- fill from localization
-    ["version"] = GetAddOnMetadata(_addonName, "Version"),
+    ["outputFormat"] = L["CHAT_NOTIFY_FORMAT"], -- fill from localization
+    ["version"] = "1.2",
     ["antiSpamWindow"] = 45,
     ["classColor"] = true,
 };
@@ -24,13 +24,15 @@ local SOUNDS = {
     ["sound/item/weapons/axe2h/m2haxehitmetalweaponcrit.ogg"] = "Hurts my ears"     -- 567653
 };
 
---- Handle stuff after settings changed, if needed
---- 如果需要，在更改settings后处理东西
+for _, key in ipairs({"TELL_MESSAGE", "RAID_WARNING", "READY_CHECK", "IG_PLAYER_INVITE",
+    "IG_QUEST_LIST_COMPLETE", "MAP_PING"}) do
+    if SOUNDKIT and SOUNDKIT[key] then SOUNDS[SOUNDKIT[key]] = key end
+end
+
 local function AfterSettingsChange()
-    _addon:MinimapButtonUpdate();
-    if CChatNotifier_settings.snapToMinimap then
-        _addon:MinimapButtonSnap();
-    end
+    _addon:RefreshColors()
+    _addon:MinimapButtonUpdate()
+    if CChatNotifier_settings.snapToMinimap then _addon:MinimapButtonSnap() end
 end
 
 --- Extract color code
@@ -46,32 +48,29 @@ local function extractColors(format, text)
     return "|r"
 end
 
---- Setup SV tables, check settings and setup settings menu
---- Setup SV tables, check settings and setup settings menu
+function _addon:RefreshColors()
+    local cfg = CChatNotifier_settings
+    cfg.mscolor = extractColors(cfg.outputFormat, "{MS}")
+    cfg.mfcolor = extractColors(cfg.outputFormat, "{MF}")
+    cfg.mecolor = extractColors(cfg.outputFormat, "{ME}")
+    cfg.sendercolor = extractColors(cfg.outputFormat, "%[{P}%]")
+end
+
 function _addon:SetupSettings()
-    -- 初始化数据存储表（用于存储监控规则）
-	if CChatNotifier_data == nil then
-		CChatNotifier_data = {};
-	end
-    
-    -- 初始化设置存储表（从默认设置深拷贝）
-    if CChatNotifier_settings == nil then
-		CChatNotifier_settings = DEFAULTSETTINGS;
-	end
-    
-    -- 合并默认设置到当前设置（补全缺失项）
-	for k, v in pairs(DEFAULTSETTINGS) do
-		if CChatNotifier_settings[k] == nil then
-			CChatNotifier_settings[k] = v;
-		end
-	end
-    
-    -- 清理无效设置项（移除不在默认设置中的键）
-	for k, v in pairs(CChatNotifier_settings) do
-		if DEFAULTSETTINGS[k] == nil then
-			CChatNotifier_settings[k] = nil;
-		end
-	end
+    CChatNotifier_data = CChatNotifier_data or {}
+    CChatNotifier_settings = CChatNotifier_settings or {}
+    local cfg = CChatNotifier_settings
+    local previousVersion = cfg.version
+    for k, v in pairs(DEFAULTSETTINGS) do
+        if cfg[k] == nil then cfg[k] = v end
+    end
+    local oldDefault = "<ff66ff>[{T}] [{P}]: <ffffaa>{MS}<00ff00>{MF}<ffffaa>{ME}"
+    if cfg.outputFormat == "" or (GetLocale() == "zhCN" and previousVersion ~= DEFAULTSETTINGS.version
+        and cfg.outputFormat == oldDefault) then
+        cfg.outputFormat = L["CHAT_NOTIFY_FORMAT"]
+    end
+    cfg.version = DEFAULTSETTINGS.version
+    self:RefreshColors()
 
     -- 创建设置界面画布
     local settings = _addon:GetSettingsBuilder();
@@ -85,9 +84,10 @@ function _addon:SetupSettings()
     settings:MakeDropdown("chatFrame", L["SETTINGS_CHATFRAME"], L["SETTINGS_CHATFRAME_TT"], 100, function() 
         -- 生成有效聊天窗口列表（过滤隐藏/未停靠的窗口）
         local chatWindows = {};
-        for i = 1, NUM_CHAT_WINDOWS, 1 do
+        if not GetChatWindowInfo then return {[1] = "ChatFrame1"} end
+        for i = 1, NUM_CHAT_WINDOWS or 10 do
             local name, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(i);
-            if name ~= "" and (shown or docked)  then  -- 仅显示可见或已停靠的窗口
+            if name and name ~= "" and (shown or docked)  then  -- 仅显示可见或已停靠的窗口
                 chatWindows[i] = name;
             end
         end
@@ -112,51 +112,27 @@ function _addon:SetupSettings()
     -- 消息格式编辑框（带实时预览）
     local formatEdit = settings:MakeEditBoxOption("outputFormat", nil, 200, false, nil, nil, 0, nil);
     local prevString = settings:MakeStringRow();
-    formatEdit:SetScript("OnTextChanged", function(self) 
-        -- 实时预览格式修改效果
-        local oldFormat = CChatNotifier_settings.outputFormat;
-        CChatNotifier_settings.outputFormat = formatEdit:GetText();
-        local preview = _addon:FormNotifyMsg("mankrik", "1. General", GetUnitName("player"), "LFM mankriks wife exploration team!", 5, 11);
-        prevString:SetText(preview);
-        CChatNotifier_settings.outputFormat = oldFormat;  -- 恢复原始格式
-        
-        -- 提取颜色代码（用于高亮关键词）
-        CChatNotifier_settings.mscolor = extractColors(CChatNotifier_settings.outputFormat, "{MS}")
-        CChatNotifier_settings.mfcolor = extractColors(CChatNotifier_settings.outputFormat, "{MF}")
-        CChatNotifier_settings.mecolor = extractColors(CChatNotifier_settings.outputFormat, "{ME}")
-        CChatNotifier_settings.sendercolor = extractColors(CChatNotifier_settings.outputFormat, "%[{P}%]")
-    end);
-
-    -- 第二行：测试和重置按钮
-    row = settings:MakeSettingsRow();
-    settings:MakeButton(L["SETTINGS_TEST_CHAT"], function() 
-        -- 临时修改设置进行预览测试
-        local oldSound = CChatNotifier_settings.soundId;
-        local oldFormat = CChatNotifier_settings.outputFormat;
-        CChatNotifier_settings.outputFormat = formatEdit:GetText();
-        
-        -- 更新颜色代码提取
-        CChatNotifier_settings.mscolor = extractColors(CChatNotifier_settings.outputFormat, "{MS}")
-        CChatNotifier_settings.mfcolor = extractColors(CChatNotifier_settings.outputFormat, "{MF}")
-        CChatNotifier_settings.mecolor = extractColors(CChatNotifier_settings.outputFormat, "{ME}")
-        CChatNotifier_settings.sendercolor = extractColors(CChatNotifier_settings.outputFormat, "%[{P}%]")
-        
-        -- 发送测试消息到指定聊天框（使用全局chatFrame设置）
-        _addon:PostNotification(_addon:FormNotifyMsg("mankrik", L["VICINITY"], GetUnitName("player"), 
-            "LFM mankriks wife exploration team!", 5, 11), CChatNotifier_settings.chatFrame);
-        
-        -- 恢复原始设置
-        CChatNotifier_settings.soundId = oldSound;
-        CChatNotifier_settings.outputFormat = oldFormat;
-        CChatNotifier_settings.mscolor = extractColors(CChatNotifier_settings.outputFormat, "{MS}")
-        CChatNotifier_settings.mfcolor = extractColors(CChatNotifier_settings.outputFormat, "{MF}")
-        CChatNotifier_settings.mecolor = extractColors(CChatNotifier_settings.outputFormat, "{ME}")
-        CChatNotifier_settings.sendercolor = extractColors(CChatNotifier_settings.outputFormat, "%[{P}%]")
-    end, row);
+    local function Preview()
+        local cfg = CChatNotifier_settings
+        local original = cfg.outputFormat
+        cfg.outputFormat = formatEdit:GetText()
+        _addon:RefreshColors()
+        local text = _addon:FormNotifyMsg("mankrik", "GEN", UnitName("player"),
+            "LFM mankriks wife exploration team!", 5, 11)
+        cfg.outputFormat = original
+        _addon:RefreshColors()
+        return text
+    end
+    formatEdit:SetScript("OnTextChanged", function() prevString:SetText(Preview()) end)
+    row = settings:MakeSettingsRow()
+    settings:MakeButton(L["SETTINGS_TEST_CHAT"], function()
+        _addon:PostNotification(Preview(), CChatNotifier_settings.chatFrame)
+    end, row)
 
     -- 格式重置按钮
     settings:MakeButton(L["SETTINGS_FORMAT_RESET"], function() 
         CChatNotifier_settings.outputFormat = L["CHAT_NOTIFY_FORMAT"];  -- 重置为本地化默认格式
+        _addon:RefreshColors()
         formatEdit:SetText(CChatNotifier_settings.outputFormat);
         formatEdit:SetCursorPosition(0);  -- 光标复位
     end, row);

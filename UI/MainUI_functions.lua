@@ -12,21 +12,10 @@ local entryCount = 0;
 ----------------------------------------------------------------------------------------------------------------
 -- Top bar button actions
 ----------------------------------------------------------------------------------------------------------------
-local InterfaceOptionsFrame_OpenToCategory = _G.InterfaceOptionsFrame_OpenToCategory;
-if InterfaceOptionsFrame_OpenToCategory == nil then
-	function InterfaceOptionsFrame_OpenToCategory(_addonName)
-		if type(_addonName) == "table" then
-			local categoryID = _addonName.name;
-			return Settings.OpenToCategory(categoryID);
-		else
-			return Settings.OpenToCategory(_addonName);
-		end
-	end
-end
+
 --- Open settings menu
 CCNUI_MainUI.settingsBtn:SetScript("OnClick", function(self) 
-    InterfaceOptionsFrame_OpenToCategory(_addonName);
-    InterfaceOptionsFrame_OpenToCategory(_addonName);
+    _addon:OpenCfgWindow();
 end);
 
 --- Open add frame
@@ -153,7 +142,7 @@ local function UpdateScrollFrame()
       local offsetLine = line + FauxScrollFrame_GetOffset(CCNUI_MainUI.scrollFrame);
       local item = CCNUI_MainUI.scrollFrame.items[line];
       if offsetLine <= entryCount then
-        curdta = CChatNotifier_data[sortedEntries[offsetLine]];
+        local curdta = CChatNotifier_data[sortedEntries[offsetLine]];
         item.searchString:SetText(sortedEntries[offsetLine]);
 		if curdta.active then
 			item.disb:SetNormalTexture([[Interface\AddOns\CChatNotifier\img\on]]);

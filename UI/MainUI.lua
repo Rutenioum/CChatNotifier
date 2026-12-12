@@ -8,21 +8,52 @@ local HEIGHT_NO_CONTENT = 71;
 
 -- Main frame
 local frame = CreateFrame("Frame", "CCNUI_MainUI", UIParent, "ButtonFrameTemplate");
+_addon.MainFrame = frame;
 frame:SetPoint("CENTER", 0, 0);
 frame:SetWidth(275);
 frame:SetHeight(MIN_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
 frame:SetResizable(true);
 frame:SetClampedToScreen(true);
-frame:SetResizeBounds(250, MIN_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT, 400, MAX_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
---frame:SetMaxResize(400, MAX_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
---frame:SetMinResize(250, MIN_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
+if frame.SetResizeBounds then
+    frame:SetResizeBounds(250, MIN_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT, 400, MAX_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
+else
+    frame:SetMinResize(250, MIN_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
+    frame:SetMaxResize(400, MAX_ITEMS*LIST_ITEM_HEIGHT + HEIGHT_NO_CONTENT);
+end
 frame:SetMovable(true);
 frame:EnableMouse(true);
+
+-- The forever client keeps the title in TitleContainer instead of the old TitleText field.
+frame.TitleText = (frame.TitleContainer and frame.TitleContainer.TitleText) or frame.TitleText;
+if not frame.TitleText then
+    frame.TitleText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal");
+    frame.TitleText:SetPoint("TOP", frame, "TOP", 0, -12);
+end
 frame.TitleText:SetText(_addonName);
+
+if not frame.portrait then
+    frame.portrait = frame:CreateTexture(nil, "ARTWORK");
+    frame.portrait:SetSize(36, 36);
+    frame.portrait:SetPoint("TOPLEFT", 8, -8);
+end
 frame.portrait:SetTexture([[Interface\AddOns\CChatNotifier\img\logo]]);
+
+if not frame.CloseButton then
+    frame.CloseButton = CreateFrame("Button", nil, frame, "UIPanelCloseButton");
+    frame.CloseButton:SetPoint("TOPRIGHT", -5, -5);
+end
+
+if not frame.Inset then
+    frame.Inset = CreateFrame("Frame", nil, frame);
+end
+frame.Inset:ClearAllPoints();
+frame.Inset:SetPoint("TOPLEFT", 8, -60);
+frame.Inset:SetPoint("BOTTOMRIGHT", -8, 11);
 frame:Hide();
 
-ButtonFrameTemplate_HideButtonBar(frame);
+if ButtonFrameTemplate_HideButtonBar then
+    ButtonFrameTemplate_HideButtonBar(frame);
+end
 
 -- Add drag area
 frame.dragBar = CreateFrame("Frame", nil, frame);
@@ -125,7 +156,7 @@ end
 -- @param height (optional)
 -- @param isMultiline (optional)
 local function MakeEditBox(parent, maxLen, height, isMultiline)
-    local edit = CreateFrame("EditBox", nil, parent, "BackdropTemplate");
+    local edit = CreateFrame("EditBox", nil,parent, "BackdropTemplate");
     edit:SetMaxLetters(maxLen);
     edit:SetAutoFocus(false);
     if height then
@@ -149,7 +180,11 @@ local function MakeEditBox(parent, maxLen, height, isMultiline)
     end
     edit:SetScript("OnEnterPressed", function(self) self:ClearFocus(); end);
     edit:SetScript("OnEscapePressed", function(self) self:ClearFocus(); end);
-    edit:SetScript("OnEditFocusLost", function(self) EditBox_ClearHighlight(self); end);
+    edit:SetScript("OnEditFocusLost", function(self)
+        if EditBox_ClearHighlight then
+            EditBox_ClearHighlight(self);
+        end
+    end);
 
     return edit;
 end
