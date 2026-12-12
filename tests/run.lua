@@ -20,8 +20,23 @@ local function widget()
     end})
 end
 local frames = {}
-function CreateFrame()
+local slider, listReady
+function CreateFrame(kind, name, parent, template)
+    assert(template ~= "HorizontalSliderTemplate", "missing HorizontalSliderTemplate")
     local f = widget()
+    if kind == "Slider" then
+        slider = f
+        function f:SetOrientation(v) self.direction=v end
+        function f:SetThumbTexture(v) self.thumb=v end
+        function f:SetMinMaxValues(lo,hi) self.lo,self.hi=lo,hi end
+        function f:SetValueStep(v) self.step=v end
+        function f:SetValue(v)
+            if self.current==v then return end
+            self.current=v
+            if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self,v) end
+        end
+        if interface==16001 then f.SetObeyStepOnDrag=false end
+    end
     frames[#frames+1] = f
     f.Text = widget()
     f.TitleText = widget()
@@ -44,7 +59,7 @@ ChatFrame1 = {AddMessage=function(_,s) assert(not output) output=s end}
 function PlaySound(id) audio=id end
 function PlaySoundFile(path) audio=path end
 local event = "CHAT_MSG_CHANNEL"
-local addon = {MainUI_UpdateList=noop, MainUI_OpenList=noop, MinimapButtonUpdate=noop, MinimapButtonSnap=noop}
+local addon = {MainUI_UpdateList=function() listReady=true end, MainUI_OpenList=noop, MinimapButtonUpdate=noop, MinimapButtonSnap=noop}
 local main
 for line in io.lines("CChatNotifier.toc") do
     local file = line:match("^([^#%s]+%.lua)")
@@ -81,7 +96,20 @@ local dispatch = main.scripts.OnEvent
 dispatch(main,"ADDON_LOADED","CChatNotifier")
 assert(cfg.sendercolor=="|cFFff66ff", "sender color")
 assert(previews>0, "initial preview")
-assert(cfg.version=="1.2.1" and cfg.outputFormat:find("{S}"))
+assert(cfg.version=="1.2.2" and cfg.outputFormat:find("{S}"))
+assert(listReady)
+local function checkSlider(initial)
+    assert(slider.direction=="HORIZONTAL" and rawget(slider,"thumb"))
+    assert(slider.lo==0 and slider.hi==60 and slider.step==1)
+    assert(slider.current==initial and slider.curVal.value==initial)
+    for _,v in ipairs({0,1,60}) do
+        slider:SetValue(v)
+        assert(cfg.antiSpamWindow==v and slider.curVal.value==v)
+    end
+    slider:SetValue(12.7)
+    assert(cfg.antiSpamWindow==13 and slider.current==13 and slider.curVal.value==13)
+end
+checkSlider(45)
 local builder=addon:GetSettingsBuilder()
 local options={[1]="One",[2]="Two",[10]="Ten"}
 local button=builder:MakeDropdown("chatFrame","Frame","Tip",100,function() return options end,138)
@@ -94,6 +122,7 @@ options[10]="Updated"
 for _,fn in ipairs(delayed) do fn() end
 assert(button.value=="Updated")
 builder:default()
+assert(cfg.antiSpamWindow==45 and slider.current==45 and slider.curVal.value==45)
 assert(button.value=="One")
 SlashCmdList.CCNCFG()
 addon:GetSettingsBuilder():refresh()
@@ -165,7 +194,10 @@ UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton = widget, noop
 Settings={RegisterCanvasLayoutCategory=function() return {GetID=function() return 42 end} end,
     RegisterAddOnCategory=noop, OpenToCategory=noop}
 previews=0
+cfg.antiSpamWindow=27
 addon:SetupSettings()
+checkSlider(27)
+slider:SetValue(45)
 assert(previews>0, "native initial preview")
 assert(addon:GetSettingsBuilder().categoryID==42)
 assert(send("AbC")=="custom AbC")

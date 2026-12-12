@@ -1,7 +1,7 @@
 ## Interface: 50502, 16001
 ## Title: CChatNotifier
 ## Author: coolmodi
-## Version: 1.2.1
+## Version: 1.2.2
 ## Notes: Watchs chat and notifies you if it finds words you look for.
 ## Notes-deDE: Beobachtet Chat und benachrichtigt dich wenn es gesuchte Wörter findet.
 ## OptionalDeps: Acamar

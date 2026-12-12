@@ -366,14 +366,26 @@ function settings:MakeSliderOption(settingName, labelText, tooltipText, min, max
     local sanchor = CreateFrame("Frame", nil, row);
     sanchor:SetSize(1, row:GetHeight());
 
-    local slider = CreateFrame("Slider", nil, row, "HorizontalSliderTemplate");
+    -- Build the track and thumb directly on clients without slider templates.
+    local slider = CreateFrame("Slider", nil, row)
+    slider:SetOrientation("HORIZONTAL")
+    slider:EnableMouse(true)
+    local track = slider:CreateTexture(nil, "BACKGROUND")
+    track:SetHeight(4)
+    track:SetPoint("LEFT", slider, "LEFT")
+    track:SetPoint("RIGHT", slider, "RIGHT")
+    track:SetColorTexture(0.36, 0.32, 0.24, 1)
+    local thumb = slider:CreateTexture(nil, "ARTWORK")
+    thumb:SetSize(12, 16)
+    thumb:SetColorTexture(1, 0.82, 0.32, 1)
+    slider:SetThumbTexture(thumb)
     slider.settingName = settingName;
     slider.RefreshState = OnSliderRefresh;
     slider:SetWidth(175);
     slider:SetHeight(17);
     slider:SetMinMaxValues(min, max);
     slider:SetValueStep(step);
-    slider:SetObeyStepOnDrag(true);
+    if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
     slider:SetPoint ("LEFT", sanchor, "LEFT", 0, -3);
 
     local label = slider:CreateFontString(nil, "OVERLAY", "GameFontNormal");
@@ -396,10 +408,19 @@ function settings:MakeSliderOption(settingName, labelText, tooltipText, min, max
     slider:SetValue(svTable[settingName] or min)
     slider.curVal:SetText(svTable[settingName] or min)
     
-    -- 修改变更事件
+    local snapping = false
     slider:SetScript("OnValueChanged", function(self, value)
-        svTable[self.settingName] = value
-        self.curVal:SetText(value)
+        if snapping then return end
+        local snapped = min + math.floor((value - min) / step + 0.5) * step
+        snapped = math.max(min, math.min(max, snapped))
+        if snapped ~= value then
+            snapping = true
+            self:SetValue(snapped)
+            snapping = nil
+        end
+        self.curVal:SetText(snapped)
+        if svTable[self.settingName] == snapped then return end
+        svTable[self.settingName] = snapped
         if AfterSetCallback then AfterSetCallback(); end
     end);
 

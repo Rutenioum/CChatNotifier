@@ -9,7 +9,7 @@ local DEFAULTSETTINGS = {
     ["showMinimapButton"] = true,
     ["snapToMinimap"] = true,
     ["outputFormat"] = L["CHAT_NOTIFY_FORMAT"], -- fill from localization
-    ["version"] = "1.2.1",
+    ["version"] = "1.2.2",
     ["antiSpamWindow"] = 45,
     ["classColor"] = true,
 };
